@@ -76,7 +76,8 @@ export default function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LandingPage key="home" />} />
+        <Route path="/become_partner" element={<LandingPage key="partner" page="partner" />} />
 
         <Route path="/admin" element={<RequireAuth roles={['admin']}><AdminLayout /></RequireAuth>}>
           <Route index element={<DashboardPage />} />

@@ -45,9 +45,9 @@ export default function LoginPage() {
         <label style={labelStyle}>{t('Password')}</label>
         <input type="password" value={password} onChange={e => setPassword(e.target.value)} required style={inputStyle} />
         <button type="submit" disabled={loading} style={btnStyle}>{loading ? t('Signing in...') : t('Sign In')}</button>
-        {/* "Become Partner" application form on the landing page (LV#35) */}
+        {/* "Become Partner" application page (LV#35) */}
         <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.9rem' }}>
-          <Link to="/#partner" style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>{t('Become Partner')}</Link>
+          <Link to="/become_partner" style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>{t('Become Partner')}</Link>
         </div>
       </form>
     </div>

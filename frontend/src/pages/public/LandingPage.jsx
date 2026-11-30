@@ -21,8 +21,10 @@ const SECTIONS = [
   { id: 'about', label: 'Hədəf Balakən Exams' },
   { id: 'schedule', label: 'Exam Schedule' },
   { id: 'register', label: 'Registration' },
-  { id: 'partner', label: 'Become Partner' },
+  // LV#35: "Become Partner" is its own page (/become_partner) with the same header and footer
+  { id: 'partner', label: 'Become Partner', path: '/become_partner' },
 ];
+const HOME_SECTION_IDS = SECTIONS.filter(s => !s.path).map(s => s.id);
 
 // "Become Partner" form (LV#35): same options as the backend validator
 const emptyPartnerForm = { first_name: '', last_name: '', father_name: '', address: '', mobile_prefix: '050', mobile_number: '', contact_method: '', call_time: '', heard_from: '' };
@@ -110,7 +112,9 @@ function useActiveSection(ids) {
   return active;
 }
 
-export default function LandingPage() {
+// page="partner" renders the "Become Partner" page at /become_partner (LV#35) inside the same landing design.
+export default function LandingPage({ page = 'home' }) {
+  const isPartnerPage = page === 'partner';
   const { user } = useAuth();
   const { t, tError, preferLang } = useLanguage();
   const navigate = useNavigate();
@@ -134,21 +138,33 @@ export default function LandingPage() {
   useEffect(() => { preferLang('az'); }, [preferLang]);
 
   useEffect(() => {
+    if (isPartnerPage) return;
     listPublicExams()
       .then(res => setExams(res.data.data))
       .catch(err => setExamsError(tError(err, 'Failed to load exams')))
       .finally(() => setExamsLoading(false));
   }, []);
 
-  // The "Become Partner" link on the login page opens "/#partner"
+  // Partner page starts at the top; on the home page "/#<section>" (menu links from /become_partner) scrolls to that section
   useEffect(() => {
-    if (window.location.hash !== '#partner') return undefined;
-    const id = setTimeout(() => scrollTo('partner'), 100);
+    if (isPartnerPage) { window.scrollTo(0, 0); return undefined; }
+    const hash = window.location.hash.slice(1);
+    if (hash === 'partner') { navigate('/become_partner', { replace: true }); return undefined; }
+    if (!HOME_SECTION_IDS.includes(hash)) return undefined;
+    const id = setTimeout(() => scrollTo(hash), 100);
     return () => clearTimeout(id);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useScrollReveal(rootRef, [examsLoading]);
-  const activeSection = useActiveSection(SECTIONS.map(s => s.id));
+  const homeSection = useActiveSection(HOME_SECTION_IDS);
+  const activeSection = isPartnerPage ? 'partner' : homeSection;
+
+  const goSection = s => {
+    if (s.path) navigate(s.path);
+    else if (isPartnerPage) navigate(`/#${s.id}`);
+    else scrollTo(s.id);
+  };
+  const goTop = () => (isPartnerPage ? navigate('/') : window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   const goLogin = () => navigate(user && ROLE_HOME[user.role] ? ROLE_HOME[user.role] : '/login');
   const applyFor = id => { setPreset({ id: String(id), at: Date.now() }); scrollTo('register'); };
@@ -163,7 +179,7 @@ export default function LandingPage() {
             aria-label={menuOpen ? t('Close menu') : t('Open menu')} aria-expanded={menuOpen} aria-controls="landing-drawer"
             style={menuToggleBtn}>{menuOpen ? '✕' : '☰'}</button>
         )}
-        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="landing-brand"
+        <button type="button" onClick={goTop} className="landing-brand"
           aria-label={isMobile ? 'LIVEX-H.B.' : 'LIVEX.HƏDƏF-BALAKƏN.'}
           style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontWeight: 800, fontSize: '1.45rem', color: '#fff', letterSpacing: '0.03em', textAlign: 'left' }}>
           {/* Hədəf Kursları Balakən logo (same file as the student ticket) on a white tile so it reads on the dark header;
@@ -179,7 +195,7 @@ export default function LandingPage() {
             {SECTIONS.map(s => {
               const isActive = activeSection === s.id;
               return (
-                <button key={s.id} type="button" onClick={() => scrollTo(s.id)}
+                <button key={s.id} type="button" onClick={() => goSection(s)}
                   className={`lx-nav-link${isActive ? ' lx-nav-active' : ''}`}
                   aria-current={isActive ? 'true' : undefined} style={navBtn}>{t(s.label)}</button>
               );
@@ -204,7 +220,7 @@ export default function LandingPage() {
             {SECTIONS.map(s => {
               const isActive = activeSection === s.id;
               return (
-                <button key={s.id} type="button" onClick={() => { setMenuOpen(false); scrollTo(s.id); }}
+                <button key={s.id} type="button" onClick={() => { setMenuOpen(false); goSection(s); }}
                   className={`lx-nav-link${isActive ? ' lx-nav-active' : ''}`}
                   aria-current={isActive ? 'true' : undefined}
                   style={{ ...navBtn, width: '100%', textAlign: 'left', whiteSpace: 'normal', overflowWrap: 'anywhere', borderRadius: 14, fontSize: '1.05rem', minHeight: 52 }}>{t(s.label)}</button>
@@ -219,6 +235,7 @@ export default function LandingPage() {
         </>
       )}
 
+      {isPartnerPage ? <PartnerPageContent /> : (<>
       {/* 1. Hədəf Kursları Sınaqları — hero with the Register to Exam button below the description */}
       <section id="about" className="landing-hero" style={{ position: 'relative', overflow: 'hidden', minHeight: '78vh', padding: '4rem 2rem 8rem', background: 'linear-gradient(135deg, #172554 0%, #1e40af 55%, #2563eb 100%)', color: '#fff', scrollMarginTop: 84 }}>
         <span aria-hidden="true" className="lx-blob" style={{ ...blob, width: 420, height: 420, top: -140, left: -120, background: 'radial-gradient(circle, rgba(34,211,238,0.45), transparent 65%)' }} />
@@ -295,22 +312,41 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 4. Partnyorumuz ol (LV#35) */}
-      <section id="partner" className="landing-section" style={{ position: 'relative', padding: '1rem 2rem 4rem', scrollMarginTop: 84 }}>
-        <div className="lx-reveal" style={{ maxWidth: 720, margin: '0 auto' }}>
-          <h2 style={{ ...h2Style, textAlign: 'center' }}>{t('Become Partner')}</h2>
-          <p style={{ ...subStyle, lineHeight: 1.65, color: '#475569' }}>
-            {t('Hədəf Balakən Partners lead the way in making sure everyone hears about quality, affordable education on time. As our partner, you are the first to hear our news, take part in promotion and earn from it.')}
-          </p>
-          <p style={{ ...subStyle, fontWeight: 600, color: '#1e40af' }}>{t('Fill in the form and we will contact you as soon as possible.')}</p>
-          <PartnerForm />
-        </div>
-      </section>
+      </>)}
 
       <footer style={{ background: '#172554', color: 'rgba(255,255,255,0.7)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem' }}>
         {t('© {year} LIVEX. All rights reserved.', { year: new Date().getFullYear() })}
       </footer>
     </div>
+  );
+}
+
+// "Become Partner" page body (LV#35): blue banner with the explanation text, then the application form.
+function PartnerPageContent() {
+  const { t } = useLanguage();
+  return (
+    <>
+      <section id="partner" className="landing-hero" style={{ position: 'relative', overflow: 'hidden', padding: '3.5rem 2rem 7rem', background: 'linear-gradient(135deg, #172554 0%, #1e40af 55%, #2563eb 100%)', color: '#fff' }}>
+        <span aria-hidden="true" className="lx-blob" style={{ ...blob, width: 420, height: 420, top: -140, left: -120, background: 'radial-gradient(circle, rgba(34,211,238,0.45), transparent 65%)' }} />
+        <span aria-hidden="true" className="lx-blob" style={{ ...blob, width: 520, height: 520, bottom: -220, right: -160, background: 'radial-gradient(circle, rgba(129,140,248,0.45), transparent 65%)', animationDelay: '-6s' }} />
+        <div className="lx-reveal" style={{ position: 'relative', maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+          <h1 style={{ margin: '0 0 1.25rem', fontSize: '3rem', lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.02em' }}>{t('Become Partner')}</h1>
+          <p style={{ margin: '0 0 1rem', fontSize: '1.2rem', color: 'rgba(255,255,255,0.85)', lineHeight: 1.65 }}>
+            {t('Hədəf Balakən Partners lead the way in making sure everyone hears about quality, affordable education on time. As our partner, you are the first to hear our news, take part in promotion and earn from it.')}
+          </p>
+          <p style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#67e8f9' }}>{t('Fill in the form and we will contact you as soon as possible.')}</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, bottom: -1, width: '100%', height: 110, display: 'block' }}>
+          <path d="M0,64 C240,128 480,0 720,32 C960,64 1200,128 1440,72 L1440,120 L0,120 Z" fill="#eef4ff" />
+        </svg>
+      </section>
+
+      <section className="landing-section" style={{ position: 'relative', padding: '1rem 2rem 4rem' }}>
+        <div className="lx-reveal" style={{ maxWidth: 720, margin: '0 auto' }}>
+          <PartnerForm />
+        </div>
+      </section>
+    </>
   );
 }
 
