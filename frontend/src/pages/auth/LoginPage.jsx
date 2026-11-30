@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import LanguageSwitch from '../../components/shared/LanguageSwitch';
@@ -45,6 +45,10 @@ export default function LoginPage() {
         <label style={labelStyle}>{t('Password')}</label>
         <input type="password" value={password} onChange={e => setPassword(e.target.value)} required style={inputStyle} />
         <button type="submit" disabled={loading} style={btnStyle}>{loading ? t('Signing in...') : t('Sign In')}</button>
+        {/* "Become Partner" application page (LV#35) */}
+        <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.9rem' }}>
+          <Link to="/become_partner" style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}>{t('Become Partner')}</Link>
+        </div>
       </form>
     </div>
   );

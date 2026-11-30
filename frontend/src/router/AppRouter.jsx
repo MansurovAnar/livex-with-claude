@@ -18,6 +18,7 @@ import SchoolsPage from '../pages/admin/SchoolsPage';
 import VillagesPage from '../pages/admin/VillagesPage';
 import ExtraInfoOptionsPage from '../pages/admin/ExtraInfoOptionsPage';
 import TelesalesReportsPage from '../pages/admin/TelesalesReportsPage';
+import PartnerApplicationsPage from '../pages/admin/PartnerApplicationsPage';
 
 import SecurityLayout from '../components/layout/SecurityLayout';
 import ExamSelectorPage from '../pages/security/ExamSelectorPage';
@@ -75,7 +76,8 @@ export default function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LandingPage key="home" />} />
+        <Route path="/become_partner" element={<LandingPage key="partner" page="partner" />} />
 
         <Route path="/admin" element={<RequireAuth roles={['admin']}><AdminLayout /></RequireAuth>}>
           <Route index element={<DashboardPage />} />
@@ -89,6 +91,7 @@ export default function AppRouter() {
           <Route path="course-students" element={<CourseStudentsPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="partners" element={<PartnersPage />} />
+          <Route path="partner-applications" element={<PartnerApplicationsPage />} />
           <Route path="partners/:partnerId/exams" element={<PartnerExamsPage />} />
           <Route path="partners/:partnerId/exams/:examId/students" element={<PartnerExamStudentsPage />} />
           <Route path="schools" element={<SchoolsPage />} />

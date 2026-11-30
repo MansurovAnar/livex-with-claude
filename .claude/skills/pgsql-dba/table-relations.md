@@ -140,6 +140,23 @@ erDiagram
         TSTZ    logged_at
     }
 
+    %% ── Partner applications (LV#35) ─────────────────────────────────
+    partner_applications {
+        UUID    id PK
+        VARCHAR first_name
+        VARCHAR last_name
+        VARCHAR father_name
+        VARCHAR address "village or street"
+        VARCHAR mobile_number
+        VARCHAR contact_method "whatsapp|call"
+        VARCHAR call_time "required for call"
+        VARCHAR heard_from "friend|booklet|hedef_call|social_media|my_child"
+        VARCHAR status "new|contacted"
+        TSTZ    contacted_at
+        UUID    contacted_by FK "nullable"
+        TSTZ    created_at
+    }
+
     %% ── Telesales ────────────────────────────────────────────────────
     telesales_leads {
         UUID     id PK
@@ -249,6 +266,7 @@ erDiagram
     users ||--o{ partner_bonus_payments : "partner_id (CASCADE)"
     users ||--o{ partner_bonus_payments : "paid_by (SET NULL)"
     users ||--o{ villages               : "created_by / updated_by (SET NULL)"
+    users ||--o{ partner_applications   : "contacted_by (SET NULL)"
 
     exams          ||--o{ registrations : "exam_id (CASCADE)"
     students       ||--o{ registrations : "student_id (CASCADE)"
@@ -299,6 +317,7 @@ erDiagram
 | `exam_expenses.created_by` | `users.id` | SET NULL |
 | `partner_bonus_payments.partner_id` | `users.id` | CASCADE |
 | `partner_bonus_payments.paid_by` | `users.id` | SET NULL |
+| `partner_applications.contacted_by` | `users.id` | SET NULL |
 | `telesales_leads.school_id` | `schools.id` | *(restrict)* |
 | `telesales_leads.village_id` | `villages.id` | *(restrict)* |
 | `telesales_leads.created_by` | `users.id` | SET NULL |
