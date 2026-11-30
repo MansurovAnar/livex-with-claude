@@ -195,12 +195,34 @@ function EditPartnerModal({ partner, onClose, onSaved }) {
   const [form, setForm] = useState({
     full_name: partner.full_name,
     email: partner.email,
+    school: partner.school || '',
+    school_address: partner.school_address || '',
+    number_of_students: partner.number_of_students ?? '',
     initial_student_number: partner.initial_student_number || '',
   });
+  const [schools, setSchools] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    apiClient.get('/schools').then(res => setSchools(res.data.data)).catch(() => {});
+  }, []);
+
   const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+
+  // The partner's current school may be inactive or not in the schools list — keep it selectable
+  const selectedSchool = schools.find(s => s.name === form.school);
+  const currentNotListed = form.school && !selectedSchool;
+
+  const handleSchoolSelect = e => {
+    const school = schools.find(s => s.id === e.target.value);
+    if (school) {
+      const total = (Number(school.students_1_to_7) || 0) + (Number(school.students_8_to_11) || 0);
+      setForm(f => ({ ...f, school: school.name, school_address: school.location || '', number_of_students: total }));
+    } else if (e.target.value === '') {
+      setForm(f => ({ ...f, school: '' }));
+    }
+  };
 
   const handleSubmit = async e => {
     e.preventDefault(); setError('');
@@ -222,7 +244,7 @@ function EditPartnerModal({ partner, onClose, onSaved }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal-card" style={{ '--modal-w': '400px', background: '#fff', borderRadius: 12, padding: '1.5rem', width: '100%', maxWidth: 400, boxShadow: '0 8px 32px rgba(0,0,0,0.18)' }}>
+      <div className="modal-card" style={{ '--modal-w': '400px', background: '#fff', borderRadius: 12, padding: '1.5rem', width: '100%', maxWidth: 400, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.18)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h3 style={{ margin: 0 }}>{t('Edit Partner')}</h3>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#64748b', lineHeight: 1 }}>✕</button>
@@ -241,7 +263,27 @@ function EditPartnerModal({ partner, onClose, onSaved }) {
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
               {t('Partner Details')}
             </div>
-            <div style={{ fontSize: '0.8rem', color: '#475569', marginBottom: '0.6rem' }}>{partner.school}</div>
+            <div style={{ marginBottom: '0.6rem' }}>
+              <label style={labelStyle}>{t('School')} <span style={{ color: '#dc2626' }}>*</span></label>
+              <select value={selectedSchool ? selectedSchool.id : (currentNotListed ? '__current' : '')} onChange={handleSchoolSelect} required style={inputStyle}>
+                <option value="">{t('— Select school —')}</option>
+                {currentNotListed && <option value="__current">{form.school}</option>}
+                {schools.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+              {partner.school && form.school !== partner.school && (
+                <div style={{ fontSize: '0.72rem', color: '#b45309', marginTop: '0.3rem' }}>
+                  {t('Changing the school changes which exams this partner sees. Existing students and registrations are not changed.')}
+                </div>
+              )}
+            </div>
+            <div style={{ marginBottom: '0.6rem' }}>
+              <label style={labelStyle}>{t('School Address')} <span style={{ color: '#dc2626' }}>*</span></label>
+              <input type="text" name="school_address" value={form.school_address} onChange={handleChange} required placeholder={t('Full address')} style={inputStyle} />
+            </div>
+            <div style={{ marginBottom: '0.6rem' }}>
+              <label style={labelStyle}>{t('Number of Students')} <span style={{ color: '#dc2626' }}>*</span></label>
+              <input type="number" name="number_of_students" value={form.number_of_students} onChange={handleChange} required min="0" step="1" placeholder="0" style={inputStyle} />
+            </div>
             <label style={labelStyle}>{t('Starting Student Number')} <span style={{ color: '#dc2626' }}>*</span></label>
             <input type="text" inputMode="numeric" name="initial_student_number" value={form.initial_student_number} onChange={handleChange} required maxLength={7} pattern="\d{1,7}" title={t('1-7 digits')} style={inputStyle} />
             <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.3rem' }}>

@@ -288,6 +288,7 @@ export const AZ = {
   'Starting student number must be 1-7 digits': 'Başlanğıc şagird nömrəsi 1-7 rəqəmdən ibarət olmalıdır',
   'Failed to create user': 'İstifadəçini yaratmaq alınmadı',
   'Edit Partner': 'Tərəfdaşı redaktə et',
+  'Changing the school changes which exams this partner sees. Existing students and registrations are not changed.': 'Məktəbi dəyişmək bu tərəfdaşın gördüyü imtahanları dəyişir. Mövcud şagirdlər və qeydiyyatlar dəyişmir.',
   '{address} • {n} students • starts at {num}': '{address} • {n} şagird • {num}-dən başlayır',
   // Roles: lowercase = badge in the users table, capitalised = Role dropdown
   'admin': 'Admin',
@@ -481,6 +482,7 @@ export const AZ = {
   'Student not found': 'Şagird tapılmadı',
   'Student number already in use': 'Bu şagird nömrəsi artıq istifadə olunur',
   'Student number or email already exists': 'Bu şagird nömrəsi və ya Email artıq mövcuddur',
+  'School, school address and a non-negative number of students are required': 'Məktəb, məktəbin ünvanı və mənfi olmayan şagird sayı tələb olunur',
   'Starting student number already used by another partner': 'Bu başlanğıc şagird nömrəsi artıq başqa tərəfdaş tərəfindən istifadə olunur',
   'Student does not belong to your school': 'Şagird sizin məktəbə aid deyil',
   'full_name and email are required': 'Ad, soyad və Email mütləqdir',
