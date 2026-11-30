@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import useDueCallbacks from '../../hooks/useDueCallbacks';
+import useNewPartnerApplications from '../../hooks/useNewPartnerApplications';
 import { useLanguage } from '../../i18n/LanguageContext';
 import LanguageSwitch from '../shared/LanguageSwitch';
 
@@ -14,6 +15,7 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(false);
   const { t } = useLanguage();
   const dueCallbacks = useDueCallbacks([location.pathname]);
+  const newPartnerApplications = useNewPartnerApplications([location.pathname]);
 
   const handleLogout = async () => { await logout(); navigate('/login'); };
 
@@ -35,6 +37,12 @@ export default function AdminLayout() {
         <NavLink to="/admin/course-students" style={navStyle}>Course Students</NavLink>
         <NavLink to="/admin/users" style={navStyle}>{t('Users')}</NavLink>
         <NavLink to="/admin/partners" style={navStyle}>{t('Partners')}</NavLink>
+        <NavLink to="/admin/partner-applications" style={navStyle}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {t('Partnership Applications')}
+            {newPartnerApplications > 0 && <span style={countBadge} aria-label={t('{n} new partnership applications', { n: newPartnerApplications })}>{newPartnerApplications}</span>}
+          </span>
+        </NavLink>
         <NavLink to="/admin/schools" style={navStyle}>{t('Schools')}</NavLink>
         <div style={{ marginTop: '0.75rem', padding: '0 0.5rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#64748b' }}>{t('Telesales')}</div>
         <NavLink to="/admin/telesales/leads" style={subNavStyle}>{t('Leads')}</NavLink>

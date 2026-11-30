@@ -18,6 +18,7 @@ import SchoolsPage from '../pages/admin/SchoolsPage';
 import VillagesPage from '../pages/admin/VillagesPage';
 import ExtraInfoOptionsPage from '../pages/admin/ExtraInfoOptionsPage';
 import TelesalesReportsPage from '../pages/admin/TelesalesReportsPage';
+import PartnerApplicationsPage from '../pages/admin/PartnerApplicationsPage';
 
 import SecurityLayout from '../components/layout/SecurityLayout';
 import ExamSelectorPage from '../pages/security/ExamSelectorPage';
@@ -89,6 +90,7 @@ export default function AppRouter() {
           <Route path="course-students" element={<CourseStudentsPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="partners" element={<PartnersPage />} />
+          <Route path="partner-applications" element={<PartnerApplicationsPage />} />
           <Route path="partners/:partnerId/exams" element={<PartnerExamsPage />} />
           <Route path="partners/:partnerId/exams/:examId/students" element={<PartnerExamStudentsPage />} />
           <Route path="schools" element={<SchoolsPage />} />

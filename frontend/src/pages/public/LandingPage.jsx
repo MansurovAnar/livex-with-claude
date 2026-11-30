@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import LanguageSwitch from '../../components/shared/LanguageSwitch';
-import { listPublicExams, submitExamApplication } from '../../api/public.api';
+import { listPublicExams, submitExamApplication, submitPartnerApplication } from '../../api/public.api';
 import { nameInputValue } from '../../utils/nameCase';
 import useIsMobile from '../../hooks/useIsMobile';
 
@@ -21,6 +21,23 @@ const SECTIONS = [
   { id: 'about', label: 'Hədəf Balakən Exams' },
   { id: 'schedule', label: 'Exam Schedule' },
   { id: 'register', label: 'Registration' },
+  { id: 'partner', label: 'Become Partner' },
+];
+
+// "Become Partner" form (LV#35): same options as the backend validator
+const emptyPartnerForm = { first_name: '', last_name: '', father_name: '', address: '', mobile_prefix: '050', mobile_number: '', contact_method: '', call_time: '', heard_from: '' };
+const CONTACT_METHODS = [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'call', label: 'Call' }];
+const HEARD_FROM = [
+  { value: 'friend', label: 'A friend told me' },
+  { value: 'booklet', label: 'Booklet' },
+  { value: 'hedef_call', label: 'Call from Hədəf' },
+  { value: 'social_media', label: 'Social media' },
+  { value: 'my_child', label: 'My child' },
+];
+// Instagram handle is the one printed on the student ticket; TikTok assumes the same handle (to be confirmed)
+const SOCIAL_LINKS = [
+  { name: 'Instagram', icon: 'instagram', url: 'https://www.instagram.com/hedef_kurslari_balaken/' },
+  { name: 'TikTok', icon: 'tiktok', url: 'https://www.tiktok.com/@hedef_kurslari_balaken' },
 ];
 
 const FEATURES = [
@@ -121,6 +138,13 @@ export default function LandingPage() {
       .then(res => setExams(res.data.data))
       .catch(err => setExamsError(tError(err, 'Failed to load exams')))
       .finally(() => setExamsLoading(false));
+  }, []);
+
+  // The "Become Partner" link on the login page opens "/#partner"
+  useEffect(() => {
+    if (window.location.hash !== '#partner') return undefined;
+    const id = setTimeout(() => scrollTo('partner'), 100);
+    return () => clearTimeout(id);
   }, []);
 
   useScrollReveal(rootRef, [examsLoading]);
@@ -268,6 +292,18 @@ export default function LandingPage() {
         <div className="lx-reveal" style={{ maxWidth: 720, margin: '0 auto' }}>
           <h2 style={{ ...h2Style, textAlign: 'center' }}>{t('Registration')}</h2>
           <RegistrationForm exams={exams} preset={preset} />
+        </div>
+      </section>
+
+      {/* 4. Partnyorumuz ol (LV#35) */}
+      <section id="partner" className="landing-section" style={{ position: 'relative', padding: '1rem 2rem 4rem', scrollMarginTop: 84 }}>
+        <div className="lx-reveal" style={{ maxWidth: 720, margin: '0 auto' }}>
+          <h2 style={{ ...h2Style, textAlign: 'center' }}>{t('Become Partner')}</h2>
+          <p style={{ ...subStyle, lineHeight: 1.65, color: '#475569' }}>
+            {t('Hədəf Balakən Partners lead the way in making sure everyone hears about quality, affordable education on time. As our partner, you are the first to hear our news, take part in promotion and earn from it.')}
+          </p>
+          <p style={{ ...subStyle, fontWeight: 600, color: '#1e40af' }}>{t('Fill in the form and we will contact you as soon as possible.')}</p>
+          <PartnerForm />
         </div>
       </section>
 
@@ -504,6 +540,139 @@ function RegistrationForm({ exams, preset }) {
   );
 }
 
+function PartnerForm() {
+  const { t, tError } = useLanguage();
+  const [form, setForm] = useState(emptyPartnerForm);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleChange = e => {
+    const { name } = e.target;
+    const value = name === 'mobile_number' ? e.target.value.replace(/\D/g, '').slice(0, 7) : nameInputValue(e.target);
+    setForm(f => ({ ...f, [name]: value }));
+  };
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    setError(''); setSuccess(false);
+    if (!/^\d{7}$/.test(form.mobile_number)) { setError(t('Enter 7 digits after the prefix')); return; }
+    setSaving(true);
+    try {
+      await submitPartnerApplication({
+        first_name: form.first_name,
+        last_name: form.last_name,
+        father_name: form.father_name,
+        address: form.address,
+        mobile_number: `${form.mobile_prefix}${form.mobile_number}`,
+        contact_method: form.contact_method,
+        call_time: form.contact_method === 'call' ? form.call_time : null,
+        heard_from: form.heard_from,
+      });
+      setSuccess(true);
+      setForm(emptyPartnerForm);
+    } catch (err) {
+      const code = err.response?.data?.error?.code;
+      setError(code === 'VALIDATION_ERROR' ? t('Please check the form fields.') : tError(err, 'Failed to send the application'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="landing-form" style={{ background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.8)', borderRadius: 24, padding: '2.25rem', boxShadow: '0 24px 60px rgba(30,64,175,0.14)' }}>
+      {success && (
+        <div role="status" style={{ background: '#f0fdf4', border: '1px solid #86efac', color: '#166534', padding: '0.75rem', borderRadius: 10, marginBottom: '1rem' }}>
+          {t('Thank you! Your application has been received. We will contact you soon.')}
+        </div>
+      )}
+      {error && <div role="alert" style={{ background: '#fef2f2', color: '#dc2626', padding: '0.75rem', borderRadius: 10, marginBottom: '1rem' }}>{error}</div>}
+
+      <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1rem' }}>
+        {[
+          { name: 'first_name', label: 'Name' },
+          { name: 'last_name', label: 'Surname' },
+          { name: 'father_name', label: 'Father Name' },
+        ].map(f => (
+          <div key={f.name}>
+            <label style={labelStyle} htmlFor={`partner-${f.name}`}>{t(f.label)}<Req /></label>
+            <input id={`partner-${f.name}`} type="text" name={f.name} value={form[f.name]} onChange={handleChange}
+              required maxLength={50} autoComplete="off" className="lx-input" style={inputStyle} />
+          </div>
+        ))}
+      </div>
+
+      <div style={fieldStyle}>
+        <label style={labelStyle} htmlFor="partner-address">{t('Where do you live? (village or street name)')}<Req /></label>
+        <input id="partner-address" type="text" name="address" value={form.address} onChange={handleChange}
+          required maxLength={150} autoComplete="off" className="lx-input" style={inputStyle} />
+      </div>
+
+      <div style={fieldStyle}>
+        <label style={labelStyle} htmlFor="partner-mobile">{t('Active phone number')}<Req /></label>
+        <div className="landing-mobile-row" style={{ display: 'flex', gap: '0.5rem' }}>
+          <select name="mobile_prefix" value={form.mobile_prefix} onChange={handleChange} aria-label={t('Mobile Number')}
+            className="landing-mobile-prefix lx-input" style={{ ...inputStyle, width: 96, flex: 'none' }}>
+            {PREFIXES.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <input id="partner-mobile" type="tel" inputMode="numeric" name="mobile_number" value={form.mobile_number} onChange={handleChange}
+            placeholder="XXXXXXX" required maxLength={7} pattern="\d{7}" title={t('Enter 7 digits after the prefix')}
+            className="lx-input" style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
+        </div>
+      </div>
+
+      <fieldset style={{ ...fieldStyle, border: 'none', padding: 0, margin: '0 0 1rem' }}>
+        <legend style={labelStyle}>{t('How would you prefer us to reach you?')}<Req /></legend>
+        <div className="radio-row" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          {CONTACT_METHODS.map(m => {
+            const on = form.contact_method === m.value;
+            return (
+              <label key={m.value} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '1.05rem', fontWeight: 600, padding: '0.5rem 1.1rem', borderRadius: 999, border: `1.5px solid ${on ? '#2563eb' : '#cbd5e1'}`, background: on ? '#eff6ff' : '#fff', color: on ? '#1e40af' : '#334155', transition: 'all .2s ease' }}>
+                <input type="radio" name="contact_method" value={m.value} checked={on} onChange={handleChange} required style={{ width: 16, height: 16, accentColor: '#2563eb' }} />
+                {t(m.label)}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {form.contact_method === 'call' && (
+        <div style={fieldStyle}>
+          <label style={labelStyle} htmlFor="partner-call-time">{t('What time do you prefer us to call you?')}<Req /></label>
+          <input id="partner-call-time" type="text" name="call_time" value={form.call_time} onChange={handleChange}
+            required maxLength={100} autoComplete="off" placeholder={t('e.g. weekdays after 18:00')} className="lx-input" style={inputStyle} />
+        </div>
+      )}
+
+      <div style={{ ...fieldStyle, marginBottom: '1.5rem' }}>
+        <label style={labelStyle} htmlFor="partner-heard-from">{t('How did you hear about us?')}<Req /></label>
+        <select id="partner-heard-from" name="heard_from" value={form.heard_from} onChange={handleChange} required className="lx-input" style={inputStyle}>
+          <option value="">{t('Select...')}</option>
+          {HEARD_FROM.map(h => <option key={h.value} value={h.value}>{t(h.label)}</option>)}
+        </select>
+      </div>
+
+      <div className="landing-social" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
+        <span style={{ fontWeight: 600, color: '#334155' }}>{t('Follow us on')}</span>
+        {SOCIAL_LINKS.map(l => (
+          <a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer" className="lx-apply"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minHeight: 44, padding: '0.45rem 1rem', borderRadius: 999, background: '#eff6ff', color: '#1e40af', border: '1.5px solid #bfdbfe', fontWeight: 600, textDecoration: 'none' }}>
+            <Icon name={l.icon} size={18} color="#1e40af" />
+            {l.name}
+          </a>
+        ))}
+      </div>
+
+      <div style={{ textAlign: 'center' }}>
+        <button type="submit" disabled={saving} className="landing-submit lx-submit"
+          style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb 50%,#06b6d4)', color: '#fff', border: 'none', borderRadius: 999, padding: '0.9rem 3rem', fontSize: '1.15rem', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, boxShadow: '0 10px 24px rgba(37,99,235,0.35)' }}>
+          {saving ? t('Sending...') : t('Apply')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 const FONT = "'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const Req = () => <span style={{ color: '#dc2626' }}> *</span>;
 
@@ -517,6 +686,8 @@ const ICONS = {
   calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>,
   award: <><circle cx="12" cy="8" r="7" /><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" /></>,
   pin: <><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>,
+  instagram: <><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></>,
+  tiktok: <path d="M9 12a4 4 0 1 0 4 4V3c.6 2.6 2.6 4.4 5 4.5" />,
   message: <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />,
 };
 
