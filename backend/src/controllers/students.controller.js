@@ -6,6 +6,8 @@ const { STUDENT_NUMBER_RE, MAX_STUDENT_NUMBER } = require('../services/studentNu
 
 const ALLOWED_PAGE_SIZES = [10, 25, 50];
 const DEFAULT_PAGE_SIZE = 10;
+const STUDENT_SECTORS = ['Azerbaijan', 'Rus'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STUDENT_COLS = 'id, student_number, full_name, email, mobile_number, class_level, sector, language, photo_url, created_at, '
   + 'is_course_student, discount_amount, is_free, discount_note';
 
@@ -17,21 +19,40 @@ async function listStudents(req, res, next, { courseOnly = false } = {}) {
     const limit = ALLOWED_PAGE_SIZES.includes(requestedLimit) ? requestedLimit : DEFAULT_PAGE_SIZE;
     const offset = (page - 1) * limit;
 
-    const conditions = ['is_active = true'];
+    const conditions = ['s.is_active = true'];
     const values = [];
-    if (courseOnly) conditions.push('is_course_student = true');
+    if (courseOnly) conditions.push('s.is_course_student = true');
     if (req.query.search) {
       values.push(`%${req.query.search}%`);
-      conditions.push(`(full_name ILIKE $1 OR student_number ILIKE $1 OR email ILIKE $1 OR mobile_number ILIKE $1)`);
+      const p = `$${values.length}`;
+      conditions.push(`(s.full_name ILIKE ${p} OR s.student_number ILIKE ${p} OR s.email ILIKE ${p} OR s.mobile_number ILIKE ${p})`);
+    }
+    // LV#92 filters — all combine with AND. Invalid values are ignored.
+    const classLevel = parseInt(req.query.class_level, 10);
+    if (classLevel >= 1 && classLevel <= 11) {
+      values.push(classLevel);
+      conditions.push(`s.class_level = $${values.length}`);
+    }
+    if (STUDENT_SECTORS.includes(req.query.sector)) {
+      values.push(req.query.sector);
+      conditions.push(`s.sector = $${values.length}`);
+    }
+    // Attended any of the selected exams (comma-separated exam ids)
+    const examIds = String(req.query.exam_ids || '').split(',').map(x => x.trim()).filter(x => UUID_RE.test(x));
+    if (examIds.length) {
+      values.push(examIds);
+      conditions.push(`EXISTS (SELECT 1 FROM registrations r
+        WHERE r.student_id = s.id AND r.exam_id = ANY($${values.length}::uuid[])
+          AND r.removed_at IS NULL AND ${attendedSql('r')})`);
     }
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const { rows } = await pool.query(
-      `SELECT ${STUDENT_COLS} FROM students ${whereClause}
-       ORDER BY full_name LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      `SELECT ${STUDENT_COLS} FROM students s ${whereClause}
+       ORDER BY s.full_name LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, offset]
     );
-    const { rows: countRows } = await pool.query(`SELECT COUNT(*) FROM students ${whereClause}`, values);
+    const { rows: countRows } = await pool.query(`SELECT COUNT(*) FROM students s ${whereClause}`, values);
     res.json({ success: true, data: rows, meta: { page, limit, total: parseInt(countRows[0].count, 10) } });
   } catch (err) { next(err); }
 }
