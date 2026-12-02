@@ -38,6 +38,9 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .wrap-mobile  { flex-wrap: wrap !important; }
   .toolbar      { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
   .toolbar > *  { width: 100% !important; max-width: 100% !important; }
+  /* LV#90: in the stacked (column) toolbar a child's flex-basis would become its height
+     (e.g. the Leads search input's `flex: 1 1 240px` → 240px tall), so size children by content */
+  .toolbar > *  { flex: 0 0 auto !important; }
 
   /* Tables */
   .hide-mobile  { display: none !important; }
