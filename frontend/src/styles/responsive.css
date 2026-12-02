@@ -124,6 +124,10 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   /* Partner Add Student duplicate warning (LV#31): Cancel / Add anyway share the row */
   .duplicate-actions { flex-wrap: wrap !important; }
   .duplicate-actions > button { flex: 1 1 120px; }
+  /* Students filters (LV#92): exam multi-select is full width with 16px text and 44px options */
+  .app-main .exam-multi-btn { width: 100% !important; font-size: 16px !important; }
+  .exam-multi-list { width: 100% !important; }
+  .exam-multi-option { min-height: 44px; align-items: center !important; }
   /* Reception Students page (LV#10): last-number pill wraps instead of overflowing */
   .last-number-pill { max-width: 100%; overflow-wrap: anywhere; }
   /* Landing page (LV#81): one header row (hamburger on the left, brand, language + Login); the

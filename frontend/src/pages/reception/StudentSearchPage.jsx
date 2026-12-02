@@ -4,6 +4,7 @@ import { listStudents, getLastReceptionNumber } from '../../api/students.api';
 import { PageSizeSelect, PaginationBar } from '../../components/shared/Pagination';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
 import StudentExamsModal from '../../components/shared/StudentExamsModal';
+import StudentFilters, { EMPTY_STUDENT_FILTERS, studentFiltersToParams } from '../../components/shared/StudentFilters';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function StudentSearchPage() {
@@ -17,10 +18,11 @@ export default function StudentSearchPage() {
   const [limit, setLimit] = useState(10);
   const [examsStudent, setExamsStudent] = useState(null);
   const [lastReceptionNumber, setLastReceptionNumber] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_STUDENT_FILTERS);
 
-  const load = (q = '', p = 1, l = limit) => {
+  const load = (q = '', p = 1, l = limit, f = filters) => {
     setLoading(true);
-    const params = { page: p, limit: l };
+    const params = { page: p, limit: l, ...studentFiltersToParams(f) };
     if (q) params.search = q;
     return listStudents(params)
       .then(res => { setStudents(res.data.data); setTotal(res.data.meta.total); setPage(p); })
@@ -42,6 +44,7 @@ export default function StudentSearchPage() {
   };
 
   const handleLimitChange = (l) => { setLimit(l); load(search, 1, l); };
+  const handleFiltersChange = (f) => { setFilters(f); load(search, 1, limit, f); };
 
   return (
     <div>
@@ -80,6 +83,8 @@ export default function StudentSearchPage() {
           </button>
         )}
       </form>
+
+      <StudentFilters value={filters} onChange={handleFiltersChange} />
 
       <div className="pagination-top" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
         <PageSizeSelect limit={limit} onLimitChange={handleLimitChange} />

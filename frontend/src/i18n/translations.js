@@ -803,6 +803,11 @@ export const AZ = {
   'Showing {n} of {total}': '{total} nəticədən {n} göstərilir',
   'No students match the search or filters.': 'Axtarışa və ya filtrlərə uyğun şagird yoxdur.',
 
+  // ── Students page filters (LV#92) ──
+  'Attended exams': 'İştirak olunan imtahanlar',
+  'Attended: {n} exams': 'İştirak: {n} imtahan',
+  'No completed exams': 'Tamamlanmış imtahan yoxdur',
+
   // ── Ongoing exams (all registrants together) ──
   'Ongoing Exams': 'Davam edən imtahanlar',
   'All exams': 'Bütün imtahanlar',
