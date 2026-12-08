@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { accessSecret } = require('../config/jwt');
+const { accessSecret, algorithm } = require('../config/jwt');
 
 module.exports = function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -9,7 +9,7 @@ module.exports = function authenticate(req, res, next) {
 
   const token = authHeader.split(' ')[1];
   try {
-    req.user = jwt.verify(token, accessSecret);
+    req.user = jwt.verify(token, accessSecret, { algorithms: [algorithm] });
     next();
   } catch {
     return res.status(401).json({ success: false, error: { code: 'INVALID_TOKEN', message: 'Token is invalid or expired' } });

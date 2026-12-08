@@ -178,7 +178,7 @@ router.get('/exams', async (req, res, next) => {
        FROM exams e
        JOIN partner_profiles pp ON pp.user_id = $1
        LEFT JOIN exam_types et ON et.id = e.exam_type_id
-       WHERE e.status IN ('scheduled','ongoing')
+       WHERE e.status IN ('scheduled','ongoing') AND e.is_active = true
          AND (e.exam_location = pp.school OR e.exam_location = 'General')
        ORDER BY e.scheduled_at`,
       [req.user.id]
@@ -200,12 +200,20 @@ router.post('/exams/:examId/register', async (req, res, next) => {
     if (!owned.length) {
       return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Student does not belong to your school' } });
     }
+    // Only exams the partner can see (own school or 'General', active) — same filter as GET /exams.
     // Partners can only register to scheduled exams; registration closes once an exam is ongoing
     const { rows: examRows } = await pool.query(
-      'SELECT status FROM exams WHERE id = $1 AND is_active = true',
-      [req.params.examId]
+      `SELECT e.status
+       FROM exams e
+       JOIN partner_profiles pp ON pp.user_id = $2
+       WHERE e.id = $1 AND e.is_active = true
+         AND (e.exam_location = pp.school OR e.exam_location = 'General')`,
+      [req.params.examId, req.user.id]
     );
-    if (examRows[0] && examRows[0].status !== 'scheduled') {
+    if (!examRows[0]) {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Exam not found' } });
+    }
+    if (examRows[0].status !== 'scheduled') {
       return res.status(409).json({ success: false, error: { code: 'REGISTRATION_CLOSED', message: `Registration is closed — exam is ${examRows[0].status}` } });
     }
     const removed = await removedRegistrationError(pool, req.params.examId, student_id, { canRestore: false });

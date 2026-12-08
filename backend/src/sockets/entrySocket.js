@@ -1,6 +1,9 @@
 const { WebSocketServer } = require('ws');
 const jwt = require('jsonwebtoken');
-const { accessSecret } = require('../config/jwt');
+const { accessSecret, algorithm } = require('../config/jwt');
+
+// Same roles as GET /api/monitor/exams/:examId
+const MONITOR_ROLES = ['admin', 'viewer', 'reception'];
 
 // Map<examId, Set<WebSocket>>
 const rooms = new Map();
@@ -12,10 +15,15 @@ function initSocket(server) {
     // Authenticate via token in query string: /ws?token=...
     const url = new URL(req.url, 'http://localhost');
     const token = url.searchParams.get('token');
+    let user;
     try {
-      jwt.verify(token, accessSecret);
+      user = jwt.verify(token, accessSecret, { algorithms: [algorithm] });
     } catch {
       ws.close(1008, 'Unauthorized');
+      return;
+    }
+    if (!MONITOR_ROLES.includes(user.role)) {
+      ws.close(1008, 'Forbidden');
       return;
     }
 

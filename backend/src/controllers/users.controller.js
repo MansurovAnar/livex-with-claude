@@ -1,6 +1,17 @@
 const pool = require('../config/database');
 const bcrypt = require('bcryptjs');
 const { isValidStudentNumber } = require('../services/studentNumber.service');
+const { revokeUserSessions } = require('../services/auth.service');
+
+const ROLES = ['admin', 'security', 'viewer', 'reception', 'partner', 'telesales'];
+const MIN_PASSWORD_LENGTH = 8;
+
+const badRequest = (res, message) => res.status(400).json({ success: false, error: { code: 'VALIDATION', message } });
+// An admin must not lock themselves out (deactivate or demote their own account)
+const selfLockout = res => res.status(400).json({
+  success: false,
+  error: { code: 'SELF_LOCKOUT', message: 'You cannot deactivate your own account or change your own role' },
+});
 
 const INITIAL_NUMBER_CONSTRAINT = 'partner_profiles_initial_student_number_key';
 
@@ -32,6 +43,12 @@ exports.list = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   const { full_name, email, password, role, school, school_address, number_of_students } = req.body;
+  if (typeof full_name !== 'string' || !full_name.trim()) return badRequest(res, 'Full name is required');
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return badRequest(res, 'A valid email is required');
+  if (!ROLES.includes(role)) return badRequest(res, 'Invalid role');
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    return badRequest(res, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
   const initial_student_number = req.body.initial_student_number != null ? String(req.body.initial_student_number).trim() : '';
   if (role === 'partner' && !isValidStudentNumber(initial_student_number)) return invalidInitialNumber(res);
 
@@ -70,6 +87,9 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
   const { full_name, email, role, is_active } = req.body;
+  if (role != null && !ROLES.includes(role)) return badRequest(res, 'Invalid role');
+  if (is_active != null && typeof is_active !== 'boolean') return badRequest(res, 'is_active must be true or false');
+  if (req.params.id === req.user.id && (is_active === false || (role != null && role !== req.user.role))) return selfLockout(res);
   const hasInitial = req.body.initial_student_number !== undefined;
   const initial_student_number = hasInitial ? String(req.body.initial_student_number ?? '').trim() : null;
   if (hasInitial && !isValidStudentNumber(initial_student_number)) return invalidInitialNumber(res);
@@ -92,6 +112,7 @@ exports.update = async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const { rows: before } = await client.query('SELECT role, is_active FROM users WHERE id = $1 FOR UPDATE', [req.params.id]);
     const { rows } = await client.query(
       `UPDATE users SET
         full_name = COALESCE($1, full_name),
@@ -107,6 +128,11 @@ exports.update = async (req, res, next) => {
       return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'User not found' } });
     }
     const user = rows[0];
+    // Deactivation or a role change ends the user's sessions (refresh tokens), so they cannot
+    // keep using the old role; an access token already issued still expires within its short TTL.
+    if (user.role !== before[0].role || (before[0].is_active && !user.is_active)) {
+      await revokeUserSessions(client, user.id);
+    }
 
     if (profileCols.length) {
       const sets = profileCols.map((col, i) => `${col} = $${i + 1}`).join(', ');
@@ -136,8 +162,18 @@ exports.update = async (req, res, next) => {
 };
 
 exports.remove = async (req, res, next) => {
+  if (req.params.id === req.user.id) return selfLockout(res);
+  const client = await pool.connect();
   try {
-    await pool.query('UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1', [req.params.id]);
+    await client.query('BEGIN');
+    await client.query('UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1', [req.params.id]);
+    await revokeUserSessions(client, req.params.id);
+    await client.query('COMMIT');
     res.json({ success: true });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
 };
