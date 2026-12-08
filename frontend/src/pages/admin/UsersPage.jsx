@@ -60,8 +60,13 @@ export default function UsersPage() {
   };
 
   const handleToggle = async (id, is_active) => {
-    await apiClient.put(`/users/${id}`, { is_active: !is_active });
-    load();
+    setError('');
+    try {
+      await apiClient.put(`/users/${id}`, { is_active: !is_active });
+      load();
+    } catch (err) {
+      setError(tError(err, 'Failed to update user'));
+    }
   };
 
   if (loading) return <p>{t('Loading...')}</p>;
@@ -119,7 +124,7 @@ export default function UsersPage() {
               <label style={labelStyle}>{t(label)}</label>
               {type === 'password' ? (
                 <div style={{ position: 'relative' }}>
-                  <input type={showPassword ? 'text' : 'password'} name={name} value={form[name]} onChange={handleChange} required style={{ ...inputStyle, paddingRight: '2.2rem' }} />
+                  <input type={showPassword ? 'text' : 'password'} name={name} value={form[name]} onChange={handleChange} required minLength={8} style={{ ...inputStyle, paddingRight: '2.2rem' }} />
                   <button type="button" onClick={() => setShowPassword(s => !s)} title={showPassword ? t('Hide password') : t('Show password')} aria-label={showPassword ? t('Hide password') : t('Show password')} style={eyeButton}>
                     <EyeIcon off={showPassword} />
                   </button>
