@@ -9,10 +9,7 @@ export default defineConfig({
       '/api': 'http://localhost:4000',
       '/ws': { target: 'ws://localhost:4000', ws: true },
     },
-    allowedHosts: [
-      'livex.hedefbalaken.com',
-      'http://livex.hedefbalaken.com',
-      'https://livex.hedefbalaken.com',
-    ]
+    // Hostnames only (no scheme): Vite compares these against the Host header.
+    allowedHosts: ['livex.hedefbalaken.com'],
   },
 });
