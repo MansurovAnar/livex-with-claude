@@ -17,4 +17,5 @@ exports.createApplicationSchema = z.object({
   sector: z.enum(SECTORS),
   language: z.enum(LANGUAGES),
   mobile_number: z.string().regex(MOBILE_RE, 'Invalid mobile number'),
+  whatsapp_consent: z.literal(true), // LV#109: the consent box is required
 });

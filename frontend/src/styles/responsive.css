@@ -145,6 +145,7 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .landing-brand-text { min-width: 0 !important; overflow-wrap: anywhere; }
   .landing-brand-logo { width: 32px !important; height: 32px !important; border-radius: 8px !important; }
   .landing-hero { min-height: auto !important; padding: 2.5rem 16px 5rem !important; }
+  .landing-footer-contacts a { display: inline-block; padding: 10px 0; }
   .landing-hero h1 { font-size: 2.3rem !important; }
   /* Landing redesign: hero art below the text, two features per row, schedule and testimonials
      stacked, exam cards sized to the screen (they scroll sideways inside their own row) */
@@ -162,6 +163,12 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .landing-cta, .landing-submit { width: 100%; min-height: 48px; }
   .landing-section { padding: 2rem 12px !important; scroll-margin-top: 90px !important; }
   .landing-form { padding: 1rem !important; }
-  .landing-form input:not([type="radio"]), .landing-form select { font-size: 17px !important; min-height: 44px; }
+  .landing-form input:not([type="radio"]):not([type="checkbox"]), .landing-form select { font-size: 17px !important; min-height: 44px; }
   .landing-form .radio-row label { min-height: 44px; }
+  /* WhatsApp consent and privacy policy (LV#109): 44px tap targets */
+  .landing-consent input { width: 24px !important; height: 24px !important; }
+  .landing-consent label { display: block; min-height: 44px; }
+  .landing-policy-link { min-height: 44px; text-align: left; }
+  .policy-lang button { min-height: 44px; min-width: 48px; }
+  .policy-page-card { padding: 1.25rem 1rem !important; }
 }

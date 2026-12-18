@@ -864,7 +864,7 @@ export const AZ = {
   'Select Exam': 'Sınaq seçin',
   'Section': 'Bölmə',
   'Foreign Language': 'Xarici dil',
-  'Mobile number (with active WhatsApp)': 'Mobil nömrə (aktiv WhatsApp olan)',
+  "Parent's mobile number (with active WhatsApp)": 'Valideynin mobil nömrəsi (aktiv WhatsApp olan)',
   'Enter 7 digits after the prefix': 'Prefiksdən sonra 7 rəqəm daxil edin',
   'Register now': 'Qeydiyyatdan keç',
   'Registering...': 'Qeydiyyat göndərilir...',
@@ -923,6 +923,12 @@ export const AZ = {
   'Heard about us': 'Haradan eşidib',
   'Contacted At': 'Əlaqə tarixi',
   'Contacted By': 'Əlaqə saxlayan',
+
+  // ── WhatsApp consent and privacy policy (LV#109); the policy text is in PrivacyPolicy.jsx ──
+  'I agree to receive notifications about exam results and course news via WhatsApp.':
+    'İmtahan nəticələri və kurs xəbərləri barədə WhatsApp ilə bildiriş almağa razıyam.',
+  'Privacy policy': 'məxfilik siyasəti',
+  'Home page': 'Ana səhifə',
 };
 
 // Server messages that contain runtime values. In the replacement, {1} inserts the

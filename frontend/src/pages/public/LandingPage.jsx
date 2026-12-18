@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { BRAND_NAME } from '../../components/shared/BrandName';
 import LanguageSwitch from '../../components/shared/LanguageSwitch';
+import { PrivacyPolicyModal } from '../../components/shared/PrivacyPolicy';
 import { listPublicExams, submitExamApplication, submitPartnerApplication } from '../../api/public.api';
 import { nameInputValue } from '../../utils/nameCase';
 import useIsMobile from '../../hooks/useIsMobile';
@@ -16,7 +17,7 @@ const CLASSES = Array.from({ length: 11 }, (_, i) => i + 1);
 const SECTORS = [{ value: 'Azerbaijan', label: 'Az' }, { value: 'Rus', label: 'Rus' }];
 const LANGUAGES = ['English', 'Russian', 'German', 'French'];
 const ROLE_HOME = { admin: '/admin', security: '/security', reception: '/reception', partner: '/partner', telesales: '/telesales' };
-const emptyForm = { exam_id: '', first_name: '', last_name: '', father_name: '', class_level: '', sector: '', language: '', mobile_prefix: '050', mobile_number: '' };
+const emptyForm = { exam_id: '', first_name: '', last_name: '', father_name: '', class_level: '', sector: '', language: '', mobile_prefix: '050', mobile_number: '', whatsapp_consent: false };
 
 const SECTIONS = [
   { id: 'about', label: 'Hədəf Balakən Exams' },
@@ -28,7 +29,7 @@ const SECTIONS = [
 const HOME_SECTION_IDS = SECTIONS.filter(s => !s.path).map(s => s.id);
 
 // "Become Partner" form (LV#35): same options as the backend validator
-const emptyPartnerForm = { first_name: '', last_name: '', father_name: '', address: '', mobile_prefix: '050', mobile_number: '', contact_method: '', call_time: '', heard_from: '' };
+const emptyPartnerForm = { first_name: '', last_name: '', father_name: '', address: '', mobile_prefix: '050', mobile_number: '', contact_method: '', call_time: '', heard_from: '', whatsapp_consent: false };
 const CONTACT_METHODS = [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'call', label: 'Call' }];
 const HEARD_FROM = [
   { value: 'friend', label: 'A friend told me' },
@@ -42,6 +43,17 @@ const SOCIAL_LINKS = [
   { name: 'Instagram', icon: 'instagram', url: 'https://www.instagram.com/hedef_kurslari_balaken/' },
   { name: 'TikTok', icon: 'tiktok', url: 'https://www.tiktok.com/@hedef_kurslari_balaken' },
 ];
+
+// Footer details (LV#108). This phone number is for the footer only; the student ticket has its own.
+const LEGAL = {
+  name: 'Hədəf Kursları Balakən - LIVEX',
+  owner: 'Fərdi sahibkar Anar Mansurov',
+  taxId: '3800783342',
+  address: 'Balakən şəhəri, Z. Əliyeva küç. 38',
+  phone: '070-524-23-46',
+  phoneHref: 'tel:+994705242346',
+  email: 'hedefkurslaribalaken@gmail.com',
+};
 
 const FEATURES = [
   { icon: 'check', label: 'Real exam conditions' },
@@ -204,7 +216,7 @@ export default function LandingPage({ page = 'home' }) {
           </nav>
         )}
         <div className="landing-actions" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          {!isMobile && <LanguageSwitch tone="dark" />}
+          {!isMobile && <LanguageSwitch tone="dark" azFirst />}
           <button type="button" onClick={goLogin} className="lx-login" style={loginBtn}>{user ? t('My panel') : t('Login')}</button>
         </div>
       </header>
@@ -227,10 +239,10 @@ export default function LandingPage({ page = 'home' }) {
                   style={{ ...navBtn, width: '100%', textAlign: 'left', whiteSpace: 'normal', overflowWrap: 'anywhere', borderRadius: 14, fontSize: '1.05rem', minHeight: 52 }}>{t(s.label)}</button>
               );
             })}
-            {/* Mobile: the EN | AZ switch lives in the drawer instead of the header */}
+            {/* Mobile: the AZ | EN switch lives in the drawer instead of the header */}
             <div className="landing-drawer-lang" style={{ marginTop: 10, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
               <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>{t('Language')}</div>
-              <LanguageSwitch tone="dark" fullWidth style={{ borderRadius: 12 }} />
+              <LanguageSwitch tone="dark" fullWidth azFirst style={{ borderRadius: 12 }} />
             </div>
           </nav>
         </>
@@ -319,6 +331,20 @@ export default function LandingPage({ page = 'home' }) {
         {t('© {year} {brand}. All rights reserved.', { year: new Date().getFullYear(), brand: BRAND_NAME })}
       </footer>
     </div>
+  );
+}
+
+// Legal details of the business (LV#108): always in Azerbaijani, in both site languages.
+function LegalFooter() {
+  return (
+    <footer lang="az" className="landing-footer" style={{ background: '#172554', color: 'rgba(255,255,255,0.8)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem', lineHeight: 1.7, overflowWrap: 'anywhere' }}>
+      <div>© {new Date().getFullYear()} {LEGAL.name} — {LEGAL.owner}, VÖEN: {LEGAL.taxId}</div>
+      <div>Ünvan: {LEGAL.address}</div>
+      <div className="landing-footer-contacts" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', columnGap: '1.5rem' }}>
+        <span>Telefon: <a href={LEGAL.phoneHref} style={footerLink}>{LEGAL.phone}</a></span>
+        <span>Email: <a href={`mailto:${LEGAL.email}`} style={footerLink}>{LEGAL.email}</a></span>
+      </div>
+    </footer>
   );
 }
 
@@ -480,6 +506,7 @@ function RegistrationForm({ exams, preset }) {
         sector: form.sector,
         language: form.language,
         mobile_number: `${form.mobile_prefix}${form.mobile_number}`,
+        whatsapp_consent: form.whatsapp_consent,
       });
       setSuccess(true);
       setForm(emptyForm);
@@ -555,7 +582,7 @@ function RegistrationForm({ exams, preset }) {
       </fieldset>
 
       <div style={{ ...fieldStyle, marginBottom: '1.75rem' }}>
-        <label style={labelStyle} htmlFor="app-mobile">{t('Mobile number (with active WhatsApp)')}<Req /></label>
+        <label style={labelStyle} htmlFor="app-mobile">{t("Parent's mobile number (with active WhatsApp)")}<Req /></label>
         <div className="landing-mobile-row" style={{ display: 'flex', gap: '0.5rem' }}>
           <select name="mobile_prefix" value={form.mobile_prefix} onChange={handleChange} aria-label={t('Mobile Number')}
             className="landing-mobile-prefix lx-input" style={{ ...inputStyle, width: 96, flex: 'none' }}>
@@ -566,6 +593,8 @@ function RegistrationForm({ exams, preset }) {
             className="lx-input" style={{ ...inputStyle, flex: 1, minWidth: 0 }} />
         </div>
       </div>
+
+      <WhatsAppConsent checked={form.whatsapp_consent} onChange={v => setForm(f => ({ ...f, whatsapp_consent: v }))} />
 
       <div style={{ textAlign: 'center' }}>
         <button type="submit" disabled={saving} className="landing-submit lx-submit"
@@ -605,6 +634,7 @@ function PartnerForm() {
         contact_method: form.contact_method,
         call_time: form.contact_method === 'call' ? form.call_time : null,
         heard_from: form.heard_from,
+        whatsapp_consent: form.whatsapp_consent,
       });
       setSuccess(true);
       setForm(emptyPartnerForm);
@@ -700,6 +730,8 @@ function PartnerForm() {
         ))}
       </div>
 
+      <WhatsAppConsent checked={form.whatsapp_consent} onChange={v => setForm(f => ({ ...f, whatsapp_consent: v }))} />
+
       <div style={{ textAlign: 'center' }}>
         <button type="submit" disabled={saving} className="landing-submit lx-submit"
           style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb 50%,#06b6d4)', color: '#fff', border: 'none', borderRadius: 999, padding: '0.9rem 3rem', fontSize: '1.15rem', fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, boxShadow: '0 10px 24px rgba(37,99,235,0.35)' }}>
@@ -710,7 +742,31 @@ function PartnerForm() {
   );
 }
 
+// Required WhatsApp consent at the end of both forms (LV#109). The policy link sits outside the
+// label so opening it doesn't tick the box.
+function WhatsAppConsent({ checked, onChange }) {
+  const { t } = useLanguage();
+  const [policyOpen, setPolicyOpen] = useState(false);
+  return (
+    <div className="landing-consent" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem', marginBottom: '1.5rem', fontSize: '1rem', lineHeight: 1.5, color: '#334155' }}>
+      <input id="whatsapp-consent" type="checkbox" name="whatsapp_consent" checked={checked} onChange={e => onChange(e.target.checked)} required
+        style={{ width: 20, height: 20, flex: 'none', margin: '0.15rem 0 0', accentColor: '#2563eb', cursor: 'pointer' }} />
+      <div style={{ minWidth: 0 }}>
+        <label htmlFor="whatsapp-consent" style={{ cursor: 'pointer' }}>
+          {t('I agree to receive notifications about exam results and course news via WhatsApp.')}<Req />
+        </label>{' '}
+        <button type="button" onClick={() => setPolicyOpen(true)} aria-haspopup="dialog" className="landing-policy-link"
+          style={{ background: 'none', border: 'none', padding: 0, color: '#1d4ed8', fontSize: 'inherit', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+          {t('Privacy policy')}
+        </button>
+      </div>
+      {policyOpen && <PrivacyPolicyModal onClose={() => setPolicyOpen(false)} />}
+    </div>
+  );
+}
+
 const FONT = "'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const footerLink = { color: '#fff', textDecoration: 'underline' };
 const Req = () => <span style={{ color: '#dc2626' }}> *</span>;
 
 // Stroke icons (24×24 grid).

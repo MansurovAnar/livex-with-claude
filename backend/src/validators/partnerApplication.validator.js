@@ -18,6 +18,7 @@ exports.createPartnerApplicationSchema = z.object({
   contact_method: z.enum(exports.CONTACT_METHODS),
   call_time: z.string().trim().max(100).optional().nullable(),
   heard_from: z.enum(exports.HEARD_FROM),
+  whatsapp_consent: z.literal(true), // LV#109: the consent box is required
 }).superRefine((v, ctx) => {
   if (v.contact_method === 'call' && !v.call_time) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['call_time'], message: 'Required' });
