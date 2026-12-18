@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -54,7 +54,12 @@ import CallbacksPage from '../pages/telesales/CallbacksPage';
 
 function RoleRedirect() {
   const { user } = useAuth();
+  const location = useLocation();
   if (!user) return <Navigate to="/login" replace />;
+  // A shared leads link (LV#101) opened by an admin: same list and filters under /admin
+  if (user.role === 'admin' && location.pathname === '/telesales') {
+    return <Navigate to={`/admin/telesales/leads${location.search}`} replace />;
+  }
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   if (user.role === 'security') return <Navigate to="/security" replace />;
   if (user.role === 'reception') return <Navigate to="/reception" replace />;
@@ -66,8 +71,10 @@ function RoleRedirect() {
 function RequireAuth({ roles, children }) {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
+  const location = useLocation();
   if (loading) return <div>{t('Loading...')}</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  // LoginPage reads `from` to open a shared leads link after signing in (LV#101)
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (roles && !roles.includes(user.role)) return <RoleRedirect />;
   return children;
 }
