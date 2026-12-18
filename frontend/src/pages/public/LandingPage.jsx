@@ -43,6 +43,17 @@ const SOCIAL_LINKS = [
   { name: 'TikTok', icon: 'tiktok', url: 'https://www.tiktok.com/@hedef_kurslari_balaken' },
 ];
 
+// Footer details (LV#108). This phone number is for the footer only; the student ticket has its own.
+const LEGAL = {
+  name: 'Hədəf Kursları Balakən - LIVEX',
+  owner: 'Fərdi sahibkar Anar Mansurov',
+  taxId: '3800783342',
+  address: 'Balakən şəhəri, Z. Əliyeva küç. 38',
+  phone: '070-524-23-46',
+  phoneHref: 'tel:+994705242346',
+  email: 'hedefkurslaribalaken@gmail.com',
+};
+
 const FEATURES = [
   { icon: 'check', label: 'Real exam conditions' },
   { icon: 'users', label: 'Classes 1–11' },
@@ -315,10 +326,22 @@ export default function LandingPage({ page = 'home' }) {
 
       </>)}
 
-      <footer style={{ background: '#172554', color: 'rgba(255,255,255,0.7)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem' }}>
-        {t('© {year} LIVEX. All rights reserved.', { year: new Date().getFullYear() })}
-      </footer>
+      <LegalFooter />
     </div>
+  );
+}
+
+// Legal details of the business (LV#108): always in Azerbaijani, in both site languages.
+function LegalFooter() {
+  return (
+    <footer lang="az" className="landing-footer" style={{ background: '#172554', color: 'rgba(255,255,255,0.8)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem', lineHeight: 1.7, overflowWrap: 'anywhere' }}>
+      <div>© {new Date().getFullYear()} {LEGAL.name} — {LEGAL.owner}, VÖEN: {LEGAL.taxId}</div>
+      <div>Ünvan: {LEGAL.address}</div>
+      <div className="landing-footer-contacts" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', columnGap: '1.5rem' }}>
+        <span>Telefon: <a href={LEGAL.phoneHref} style={footerLink}>{LEGAL.phone}</a></span>
+        <span>Email: <a href={`mailto:${LEGAL.email}`} style={footerLink}>{LEGAL.email}</a></span>
+      </div>
+    </footer>
   );
 }
 
@@ -740,6 +763,7 @@ function WhatsAppConsent({ checked, onChange }) {
 }
 
 const FONT = "'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const footerLink = { color: '#fff', textDecoration: 'underline' };
 const Req = () => <span style={{ color: '#dc2626' }}> *</span>;
 
 // Stroke icons (24×24 grid).
