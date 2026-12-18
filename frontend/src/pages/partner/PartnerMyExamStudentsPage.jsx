@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
+import { applyForRemoval } from '../../api/removalApplications.api';
 import StudentTicket from '../../components/shared/StudentTicket';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -13,6 +14,7 @@ export default function PartnerMyExamStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [ticketReg, setTicketReg] = useState(null);
+  const [removalReg, setRemovalReg] = useState(null);
 
   useEffect(() => {
     apiClient.get(`/partner/exams/${examId}/students`)
@@ -90,11 +92,12 @@ export default function PartnerMyExamStudentsPage() {
                 <th style={thStyle}>{t('Seat')}</th>
                 {showExtraDetail && <th style={thStyle}>{t('Extra Detail')}</th>}
                 <th style={thStyle}>{t('Registered At')}</th>
+                <th style={thStyle}>{t('Removal')}</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={showExtraDetail ? 10 : 9} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>{t('No students found.')}</td></tr>
+                <tr><td colSpan={showExtraDetail ? 11 : 10} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>{t('No students found.')}</td></tr>
               ) : (
                 filtered.map((r, i) => (
                   <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9' }}
@@ -115,12 +118,24 @@ export default function PartnerMyExamStudentsPage() {
                     <td style={tdStyle}>{r.seat_number ?? '—'}</td>
                     {showExtraDetail && <td style={{ ...tdStyle, overflowWrap: 'anywhere' }}>{r.extra_detail ?? '—'}</td>}
                     <td style={tdStyle}>{new Date(r.registered_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td style={tdStyle}><RemovalCell reg={r} t={t} onApply={() => setRemovalReg(r)} /></td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
+      )}
+
+      {removalReg && (
+        <RemovalModal
+          reg={removalReg}
+          onClose={() => setRemovalReg(null)}
+          onApplied={() => {
+            setRows(list => list.map(r => (r.id === removalReg.id ? { ...r, removal_status: 'pending' } : r)));
+            setRemovalReg(null);
+          }}
+        />
       )}
 
       {ticketReg && examInfo && (
@@ -139,6 +154,79 @@ export default function PartnerMyExamStudentsPage() {
           onClose={() => setTicketReg(null)}
         />
       )}
+    </div>
+  );
+}
+
+// Removal application state of a registration (LV#102): pending, rejected (may apply again) or none
+function RemovalCell({ reg, t, onApply }) {
+  if (reg.removal_status === 'pending') {
+    return <span style={{ color: '#b45309', fontWeight: 600, fontSize: '0.8rem' }}>{t('Waiting for approval')}</span>;
+  }
+  const canApply = !reg.has_payment && ['scheduled', 'ongoing'].includes(reg.exam_status);
+  return (
+    <>
+      {reg.removal_status === 'rejected' && (
+        <div style={{ color: '#dc2626', fontSize: '0.78rem', marginBottom: '0.25rem' }}>{t('Removal rejected')}</div>
+      )}
+      {canApply ? (
+        <button type="button" onClick={onApply}
+          style={{ background: '#fff', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: 6, padding: '0.3rem 0.7rem', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500, whiteSpace: 'nowrap' }}>
+          {t('Apply for removal')}
+        </button>
+      ) : (
+        <span title={reg.has_payment ? t('Students with a recorded payment cannot be removed') : undefined} style={{ color: '#cbd5e1' }}>—</span>
+      )}
+    </>
+  );
+}
+
+function RemovalModal({ reg, onClose, onApplied }) {
+  const { t, tError } = useLanguage();
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (!reason.trim()) { setError(t('Please explain why the student should be removed.')); return; }
+    setSaving(true);
+    setError('');
+    try {
+      await applyForRemoval(reg.id, reason.trim());
+      onApplied();
+    } catch (err) {
+      setError(tError(err, 'Failed to send the application'));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <form onSubmit={handleSubmit} className="modal-card" style={{ '--modal-w': '440px', background: '#fff', borderRadius: 12, padding: '1.5rem', width: 'min(440px, calc(100vw - 24px))', maxHeight: '90vh', overflowY: 'auto' }}>
+        <h3 style={{ margin: '0 0 0.25rem' }}>{t('Apply for removal')}</h3>
+        <p className="wrap-text" style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.875rem' }}>
+          {t('{name} ({number}) will be removed from {exam} after admin approves.', { name: reg.full_name, number: reg.student_number, exam: reg.exam_title })}
+        </p>
+        <label htmlFor="removal-reason" style={{ display: 'block', fontWeight: 500, fontSize: '0.875rem', marginBottom: '0.3rem', color: '#374151' }}>
+          {t('Reason')} <span style={{ color: '#dc2626' }}>*</span>
+        </label>
+        <textarea id="removal-reason" value={reason} onChange={e => { setReason(e.target.value); setError(''); }}
+          rows={3} maxLength={500} autoFocus placeholder={t('Why should this student be removed from the exam?')}
+          style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.95rem', fontFamily: 'inherit', resize: 'vertical', marginBottom: '1rem' }} />
+        {error && <div style={{ marginBottom: '1rem', color: '#dc2626', fontSize: '0.875rem' }}>{error}</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'flex-end' }}>
+          <button type="button" onClick={onClose}
+            style={{ padding: '0.5rem 1.25rem', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer' }}>
+            {t('Cancel')}
+          </button>
+          <button type="submit" disabled={saving}
+            style={{ padding: '0.5rem 1.5rem', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, fontWeight: 600 }}>
+            {saving ? t('Sending...') : t('Send application')}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -23,4 +23,32 @@ async function removedRegistrationError(db, examId, studentId, { canRestore }) {
   };
 }
 
-module.exports = { removedRegistrationError };
+// Soft-removes a student from an exam: only unpaid registrations; the seat and room are
+// freed so they can be given to someone else. A pending removal application of the
+// registration (LV#102) is closed as approved in the same statement.
+// Returns { data } or { status, error }.
+async function removeRegistration(db, registrationId, userId, reason) {
+  const { rows } = await db.query(
+    `WITH removed AS (
+       UPDATE registrations
+       SET removed_at = NOW(), removed_by = $2, removal_reason = $3, seat_number = NULL, room_number = NULL
+       WHERE id = $1 AND removed_at IS NULL AND amount_paid = 0
+       RETURNING id, removed_at, removal_reason
+     ), closed AS (
+       UPDATE removal_applications a
+       SET status = 'approved', decided_at = NOW(), decided_by = $2
+       FROM removed
+       WHERE a.registration_id = removed.id AND a.status = 'pending'
+     )
+     SELECT * FROM removed`,
+    [registrationId, userId, reason]
+  );
+  if (rows[0]) return { data: rows[0] };
+
+  const { rows: existing } = await db.query('SELECT removed_at FROM registrations WHERE id = $1', [registrationId]);
+  if (!existing[0]) return { status: 404, error: { code: 'NOT_FOUND', message: 'Registration not found' } };
+  if (existing[0].removed_at) return { status: 409, error: { code: 'ALREADY_REMOVED', message: 'Student is already removed from this exam' } };
+  return { status: 409, error: { code: 'HAS_PAYMENT', message: 'Students with a recorded payment cannot be removed from the exam' } };
+}
+
+module.exports = { removedRegistrationError, removeRegistration };

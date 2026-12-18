@@ -8,6 +8,9 @@ const { resolveExtraDetail } = require('../services/examExtraDetail.service');
 const { removedRegistrationError } = require('../services/registrationRemoval.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
+const validate = require('../middleware/validate');
+const { createRemovalApplicationSchema } = require('../validators/removalApplication.validator');
+const removalApplicationsCtrl = require('../controllers/removalApplications.controller');
 
 router.use(authenticate, authorize('partner'));
 
@@ -242,18 +245,27 @@ router.get('/exams/:examId/students', async (req, res, next) => {
     const { rows } = await pool.query(`
       SELECT r.id, r.seat_number, r.room_number, r.registered_at, r.extra_detail,
              s.full_name, s.student_number, s.email, s.class_level, s.sector, s.language,
-             e.title AS exam_title, e.scheduled_at, e.exam_location,
+             e.title AS exam_title, e.scheduled_at, e.exam_location, e.status AS exam_status,
+             (r.amount_paid > 0) AS has_payment, ra.status AS removal_status,
              et.extra_details AS exam_type_extra_details
       FROM registrations r
       JOIN students s ON s.id = r.student_id
       JOIN exams e ON e.id = r.exam_id
       LEFT JOIN exam_types et ON et.id = e.exam_type_id
+      -- Latest removal application (LV#102)
+      LEFT JOIN LATERAL (
+        SELECT a.status FROM removal_applications a
+        WHERE a.registration_id = r.id ORDER BY a.created_at DESC LIMIT 1
+      ) ra ON true
       WHERE s.partner_id = $1 AND r.exam_id = $2 AND r.removed_at IS NULL
       ORDER BY s.full_name
     `, [req.user.id, req.params.examId]);
     res.json({ success: true, data: rows });
   } catch (err) { next(err); }
 });
+
+// Apply for an own student's removal from the exam { reason }; an admin approves it (LV#102)
+router.post('/registrations/:id/removal-application', validate(createRemovalApplicationSchema), removalApplicationsCtrl.createByPartner);
 
 // ── Payments: own students' registrations ─────────────────────────────────────
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listExams, deleteExam, updateExam, updateExamStatus } from '../../api/exams.api';
 import apiClient from '../../api/apiClient';
+import usePendingRemovalApplications from '../../hooks/usePendingRemovalApplications';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const STATUS_COLORS = {
@@ -19,6 +20,7 @@ export default function ExamsPage() {
   const [editingExam, setEditingExam] = useState(null);
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const pendingRemovals = usePendingRemovalApplications();
 
   const load = () => {
     setLoading(true);
@@ -45,6 +47,11 @@ export default function ExamsPage() {
           <button onClick={() => navigate('/admin/exams/ongoing')}
             style={{ background: '#fff', color: '#16a34a', border: '1px solid #86efac', borderRadius: 6, padding: '0.5rem 1.25rem', cursor: 'pointer', fontWeight: 500 }}>
             {t('Ongoing Exams')}
+          </button>
+          <button onClick={() => navigate('/admin/exams/removal-applications')}
+            style={{ background: '#fff', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: 6, padding: '0.5rem 1.25rem', cursor: 'pointer', fontWeight: 500 }}>
+            {t('Removal Applications')}
+            {pendingRemovals > 0 && <span style={{ marginLeft: '0.5rem', padding: '0 6px', borderRadius: 10, background: '#dc2626', color: '#fff', fontSize: '0.72rem', fontWeight: 700, lineHeight: '20px', display: 'inline-block', minWidth: 20 }}>{pendingRemovals}</span>}
           </button>
           <button onClick={() => navigate('/admin/exams/reports')}
             style={{ background: '#fff', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 6, padding: '0.5rem 1.25rem', cursor: 'pointer', fontWeight: 500 }}>

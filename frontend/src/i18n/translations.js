@@ -925,6 +925,31 @@ export const AZ = {
   'Heard about us': 'Haradan eşidib',
   'Contacted At': 'Əlaqə tarixi',
   'Contacted By': 'Əlaqə saxlayan',
+
+  // ── Removal applications (LV#102) ──
+  'Removal Applications': 'Çıxarılma müraciətləri',
+  '{n} removal applications': '{n} çıxarılma müraciəti',
+  '← Back to Exams': '← İmtahanlara qayıt',
+  'Approve': 'Təsdiqlə',
+  'Reject': 'Rədd et',
+  'Approved': 'Təsdiqlənib',
+  'Rejected': 'Rədd edilib',
+  'Decided By': 'Qərar verən',
+  'Decided applications ({n})': 'Qərar verilmiş müraciətlər ({n})',
+  'No decided applications yet.': 'Hələ qərar verilmiş müraciət yoxdur.',
+  'Remove {name} from {exam}? Their room and seat will be freed.': '{name} {exam} imtahanından çıxarılsın? Otağı və yeri boşaldılacaq.',
+  'Reject the removal of {name} from {exam}?': '{name} adlı şagirdin {exam} imtahanından çıxarılması rədd edilsin?',
+  'Application not found or already decided': 'Müraciət tapılmadı və ya artıq qərar verilib',
+  'Removal': 'Çıxarılma',
+  'Apply for removal': 'Çıxarılma üçün müraciət et',
+  'Waiting for approval': 'Təsdiq gözləyir',
+  'Removal rejected': 'Çıxarılma rədd edilib',
+  '{name} ({number}) will be removed from {exam} after admin approves.': '{name} ({number}) admin təsdiqlədikdən sonra {exam} imtahanından çıxarılacaq.',
+  'Why should this student be removed from the exam?': 'Bu şagird imtahandan niyə çıxarılmalıdır?',
+  'Please explain why the student should be removed.': 'Zəhmət olmasa, şagirdin niyə çıxarılmalı olduğunu izah edin.',
+  'Send application': 'Müraciəti göndər',
+  'Removal of this student is already requested': 'Bu şagirdin çıxarılması üçün artıq müraciət edilib',
+  'Removal can only be requested for scheduled or ongoing exams': 'Çıxarılma üçün yalnız planlaşdırılmış və ya davam edən imtahanlarda müraciət etmək olar',
 };
 
 // Server messages that contain runtime values. In the replacement, {1} inserts the

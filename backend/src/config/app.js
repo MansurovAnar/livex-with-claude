@@ -21,6 +21,7 @@ const telesalesRoutes = require('../routes/telesales.routes');
 const publicRoutes = require('../routes/public.routes');
 const examApplicationRoutes = require('../routes/examApplications.routes');
 const partnerApplicationRoutes = require('../routes/partnerApplications.routes');
+const removalApplicationRoutes = require('../routes/removalApplications.routes');
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.use('/api/telesales', telesalesRoutes);
 app.use('/api/public', publicRoutes); // landing page, no login (LV#81)
 app.use('/api/exam-applications', examApplicationRoutes);
 app.use('/api/partner-applications', partnerApplicationRoutes); // "Become Partner" applications (LV#35)
+app.use('/api/removal-applications', removalApplicationRoutes); // partners' exam removal applications (LV#102)
 
 app.use(errorHandler);
 

@@ -1,6 +1,6 @@
 const pool = require('../config/database');
 const { resolveExtraDetail } = require('../services/examExtraDetail.service');
-const { removedRegistrationError } = require('../services/registrationRemoval.service');
+const { removedRegistrationError, removeRegistration } = require('../services/registrationRemoval.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
 
@@ -182,19 +182,9 @@ exports.remove = async (req, res, next) => {
     if (!reason) {
       return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: 'A reason for removing the student is required' } });
     }
-    const { rows } = await pool.query(
-      `UPDATE registrations
-       SET removed_at = NOW(), removed_by = $2, removal_reason = $3, seat_number = NULL, room_number = NULL
-       WHERE id = $1 AND removed_at IS NULL AND amount_paid = 0
-       RETURNING id, removed_at, removal_reason`,
-      [req.params.id, req.user.id, reason]
-    );
-    if (rows[0]) return res.json({ success: true, data: rows[0] });
-
-    const { rows: existing } = await pool.query('SELECT removed_at, amount_paid FROM registrations WHERE id = $1', [req.params.id]);
-    if (!existing[0]) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Registration not found' } });
-    if (existing[0].removed_at) return res.status(409).json({ success: false, error: { code: 'ALREADY_REMOVED', message: 'Student is already removed from this exam' } });
-    return res.status(409).json({ success: false, error: { code: 'HAS_PAYMENT', message: 'Students with a recorded payment cannot be removed from the exam' } });
+    const result = await removeRegistration(pool, req.params.id, req.user.id, reason);
+    if (result.error) return res.status(result.status).json({ success: false, error: result.error });
+    res.json({ success: true, data: result.data });
   } catch (err) { next(err); }
 };
 
