@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { PolicyLangToggle, PolicyText } from '../../components/shared/PrivacyPolicy';
@@ -6,9 +6,12 @@ import { PolicyLangToggle, PolicyText } from '../../components/shared/PrivacyPol
 // Public privacy policy at /privacy-policy (LV#109). ?lang=en or ?lang=az opens it in that language,
 // so the English version can be linked directly; without it, Azerbaijani like the landing page.
 export default function PrivacyPolicyPage() {
-  const { t } = useLanguage();
+  const { t, preferLang } = useLanguage();
   const [params] = useSearchParams();
   const [lang, setLang] = useState(params.get('lang') === 'en' ? 'en' : 'az');
+
+  // A first-time visitor gets the page around the policy in the language the link opened it in
+  useEffect(() => { preferLang(lang); }, [preferLang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div style={{ minHeight: '100vh', background: '#eef4ff', padding: '2rem 12px', boxSizing: 'border-box', fontFamily: "'Montserrat', system-ui, sans-serif" }}>

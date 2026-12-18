@@ -204,7 +204,7 @@ export default function LandingPage({ page = 'home' }) {
           </nav>
         )}
         <div className="landing-actions" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-          {!isMobile && <LanguageSwitch tone="dark" />}
+          {!isMobile && <LanguageSwitch tone="dark" azFirst />}
           <button type="button" onClick={goLogin} className="lx-login" style={loginBtn}>{user ? t('My panel') : t('Login')}</button>
         </div>
       </header>
@@ -227,10 +227,10 @@ export default function LandingPage({ page = 'home' }) {
                   style={{ ...navBtn, width: '100%', textAlign: 'left', whiteSpace: 'normal', overflowWrap: 'anywhere', borderRadius: 14, fontSize: '1.05rem', minHeight: 52 }}>{t(s.label)}</button>
               );
             })}
-            {/* Mobile: the EN | AZ switch lives in the drawer instead of the header */}
+            {/* Mobile: the AZ | EN switch lives in the drawer instead of the header */}
             <div className="landing-drawer-lang" style={{ marginTop: 10, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
               <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem', fontWeight: 600, marginBottom: 8 }}>{t('Language')}</div>
-              <LanguageSwitch tone="dark" fullWidth style={{ borderRadius: 12 }} />
+              <LanguageSwitch tone="dark" fullWidth azFirst style={{ borderRadius: 12 }} />
             </div>
           </nav>
         </>
@@ -556,7 +556,7 @@ function RegistrationForm({ exams, preset }) {
       </fieldset>
 
       <div style={{ ...fieldStyle, marginBottom: '1.75rem' }}>
-        <label style={labelStyle} htmlFor="app-mobile">{t('Mobile number (with active WhatsApp)')}<Req /></label>
+        <label style={labelStyle} htmlFor="app-mobile">{t("Parent's mobile number (with active WhatsApp)")}<Req /></label>
         <div className="landing-mobile-row" style={{ display: 'flex', gap: '0.5rem' }}>
           <select name="mobile_prefix" value={form.mobile_prefix} onChange={handleChange} aria-label={t('Mobile Number')}
             className="landing-mobile-prefix lx-input" style={{ ...inputStyle, width: 96, flex: 'none' }}>

@@ -866,7 +866,7 @@ export const AZ = {
   'Select Exam': 'Sınaq seçin',
   'Section': 'Bölmə',
   'Foreign Language': 'Xarici dil',
-  'Mobile number (with active WhatsApp)': 'Mobil nömrə (aktiv WhatsApp olan)',
+  "Parent's mobile number (with active WhatsApp)": 'Valideynin mobil nömrəsi (aktiv WhatsApp olan)',
   'Enter 7 digits after the prefix': 'Prefiksdən sonra 7 rəqəm daxil edin',
   'Register now': 'Qeydiyyatdan keç',
   'Registering...': 'Qeydiyyat göndərilir...',
