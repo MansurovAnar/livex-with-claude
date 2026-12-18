@@ -19,6 +19,7 @@ import VillagesPage from '../pages/admin/VillagesPage';
 import ExtraInfoOptionsPage from '../pages/admin/ExtraInfoOptionsPage';
 import TelesalesReportsPage from '../pages/admin/TelesalesReportsPage';
 import PartnerApplicationsPage from '../pages/admin/PartnerApplicationsPage';
+import RemovalApplicationsPage from '../pages/admin/RemovalApplicationsPage';
 
 import SecurityLayout from '../components/layout/SecurityLayout';
 import ExamSelectorPage from '../pages/security/ExamSelectorPage';
@@ -85,6 +86,7 @@ export default function AppRouter() {
           <Route path="exams/new" element={<NewExamPage />} />
           <Route path="exams/types" element={<ExamTypesPage />} />
           <Route path="exams/reports" element={<ExamReportsPage />} />
+          <Route path="exams/removal-applications" element={<RemovalApplicationsPage />} />
           <Route path="exams/ongoing" element={<OngoingExamsPage />} />
           <Route path="exams/:id/students" element={<ExamStudentsPage />} />
           <Route path="students" element={<StudentsPage />} />

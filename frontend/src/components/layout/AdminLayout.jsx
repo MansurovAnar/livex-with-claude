@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import useDueCallbacks from '../../hooks/useDueCallbacks';
 import useNewPartnerApplications from '../../hooks/useNewPartnerApplications';
+import usePendingRemovalApplications from '../../hooks/usePendingRemovalApplications';
 import { useLanguage } from '../../i18n/LanguageContext';
 import LanguageSwitch from '../shared/LanguageSwitch';
 
@@ -16,6 +17,7 @@ export default function AdminLayout() {
   const { t } = useLanguage();
   const dueCallbacks = useDueCallbacks([location.pathname]);
   const newPartnerApplications = useNewPartnerApplications([location.pathname]);
+  const pendingRemovals = usePendingRemovalApplications([location.pathname]);
 
   const handleLogout = async () => { await logout(); navigate('/login'); };
 
@@ -32,7 +34,10 @@ export default function AdminLayout() {
       <nav className={`app-sidebar${open ? ' open' : ''}`} style={{ width: 220, flexShrink: 0, background: '#1e293b', color: '#fff', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <div style={{ fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '1rem' }}>{t('Exam Control')}</div>
         <NavLink to="/admin" end style={navStyle}>{t('Dashboard')}</NavLink>
-        <NavLink to="/admin/exams" style={navStyle}>{t('Exams')}</NavLink>
+        <NavLink to="/admin/exams" style={navStyle}>
+          {pendingRemovals > 0 && <span role="img" style={redDot} aria-label={t('{n} removal applications', { n: pendingRemovals })} title={t('{n} removal applications', { n: pendingRemovals })} />}
+          {t('Exams')}
+        </NavLink>
         <NavLink to="/admin/students" style={navStyle}>{t('Students')}</NavLink>
         <NavLink to="/admin/course-students" style={navStyle}>Course Students</NavLink>
         <NavLink to="/admin/users" style={navStyle}>{t('Users')}</NavLink>
@@ -69,6 +74,7 @@ export default function AdminLayout() {
 }
 
 const countBadge = { marginLeft: 'auto', minWidth: 20, padding: '0 6px', borderRadius: 10, background: '#dc2626', color: '#fff', fontSize: '0.72rem', fontWeight: 700, lineHeight: '20px', textAlign: 'center' };
+const redDot = { display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: '#dc2626', marginRight: '0.5rem' };
 const navStyle = ({ isActive }) => ({
   color: isActive ? '#38bdf8' : '#cbd5e1',
   textDecoration: 'none',
