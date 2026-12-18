@@ -43,8 +43,8 @@ exports.createPublic = async (req, res, next) => {
     }
 
     await pool.query(
-      `INSERT INTO exam_applications (exam_id, first_name, last_name, father_name, class_level, sector, language, mobile_number)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO exam_applications (exam_id, first_name, last_name, father_name, class_level, sector, language, mobile_number, whatsapp_consent_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
       [exam_id, firstName, lastName, fatherName, class_level, sector, language, mobile_number]
     );
     res.status(201).json({ success: true });

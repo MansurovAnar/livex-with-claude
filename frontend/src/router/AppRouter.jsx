@@ -5,6 +5,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 
 import LoginPage from '../pages/auth/LoginPage';
 import LandingPage from '../pages/public/LandingPage';
+import PrivacyPolicyPage from '../pages/public/PrivacyPolicyPage';
 
 import AdminLayout from '../components/layout/AdminLayout';
 import DashboardPage from '../pages/admin/DashboardPage';
@@ -78,6 +79,7 @@ export default function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LandingPage key="home" />} />
         <Route path="/become_partner" element={<LandingPage key="partner" page="partner" />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
         <Route path="/admin" element={<RequireAuth roles={['admin']}><AdminLayout /></RequireAuth>}>
           <Route index element={<DashboardPage />} />

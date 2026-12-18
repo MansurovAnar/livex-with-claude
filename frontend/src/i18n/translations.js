@@ -925,6 +925,12 @@ export const AZ = {
   'Heard about us': 'Haradan eşidib',
   'Contacted At': 'Əlaqə tarixi',
   'Contacted By': 'Əlaqə saxlayan',
+
+  // ── WhatsApp consent and privacy policy (LV#109); the policy text is in PrivacyPolicy.jsx ──
+  'I agree to receive notifications about exam results and course news via WhatsApp.':
+    'İmtahan nəticələri və kurs xəbərləri barədə WhatsApp ilə bildiriş almağa razıyam.',
+  'Privacy policy': 'məxfilik siyasəti',
+  'Home page': 'Ana səhifə',
 };
 
 // Server messages that contain runtime values. In the replacement, {1} inserts the
