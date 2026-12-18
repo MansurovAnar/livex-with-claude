@@ -858,7 +858,6 @@ export const AZ = {
   'Class 7': '7-ci sinif',
   'Class 9': '9-cu sinif',
   'Class 11': '11-ci sinif',
-  '© {year} {brand}. All rights reserved.': '© {year} {brand}. Bütün hüquqlar qorunur.',
   'No upcoming exams at the moment.': 'Hazırda qarşıdakı sınaq yoxdur.',
   'Failed to load exams': 'Sınaqları yükləmək alınmadı',
   'Select Exam': 'Sınaq seçin',

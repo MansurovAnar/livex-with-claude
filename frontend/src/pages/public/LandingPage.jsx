@@ -46,7 +46,7 @@ const SOCIAL_LINKS = [
 
 // Footer details (LV#108). This phone number is for the footer only; the student ticket has its own.
 const LEGAL = {
-  name: 'Hədəf Kursları Balakən - LIVEX',
+  name: BRAND_NAME,
   owner: 'Fərdi sahibkar Anar Mansurov',
   taxId: '3800783342',
   address: 'Balakən şəhəri, Z. Əliyeva küç. 38',
@@ -327,9 +327,7 @@ export default function LandingPage({ page = 'home' }) {
 
       </>)}
 
-      <footer style={{ background: '#172554', color: 'rgba(255,255,255,0.7)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem' }}>
-        {t('© {year} {brand}. All rights reserved.', { year: new Date().getFullYear(), brand: BRAND_NAME })}
-      </footer>
+      <LegalFooter />
     </div>
   );
 }
