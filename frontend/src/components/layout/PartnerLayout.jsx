@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, LEADERBOARD_FLAG } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import { useLanguage } from '../../i18n/LanguageContext';
+import BrandName from '../shared/BrandName';
 import LanguageSwitch from '../shared/LanguageSwitch';
 import PartnerLeaderboardModal from '../shared/PartnerLeaderboardModal';
 
@@ -25,11 +26,11 @@ export default function PartnerLayout() {
       <div className="app-topbar" style={{ display: 'none', alignItems: 'center', gap: 12, background: '#064e3b', color: '#fff', padding: '8px 12px' }}>
         <button aria-label={t('Open menu')} onClick={() => setOpen(true)}
           style={{ background: 'none', border: '1px solid #065f46', color: '#d1fae5', borderRadius: 6, fontSize: '1.25rem', padding: '0 12px', cursor: 'pointer' }}>☰</button>
-        <span style={{ fontWeight: 'bold', color: '#6ee7b7' }}>{t('Partner Portal')}</span>
+        <BrandName section={t('Partner Portal')} color="#6ee7b7" />
       </div>
       {open && isMobile && <div className="app-backdrop" onClick={() => setOpen(false)} />}
       <nav className={`app-sidebar${open ? ' open' : ''}`} style={{ width: 220, background: '#064e3b', color: '#fff', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <div style={{ fontWeight: 'bold', fontSize: '1rem', marginBottom: '0.25rem', color: '#6ee7b7' }}>{t('Partner Portal')}</div>
+        <BrandName section={t('Partner Portal')} color="#6ee7b7" style={{ marginBottom: '0.25rem' }} />
         <div style={{ fontSize: '0.75rem', color: '#6ee7b7', marginBottom: '1rem', opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {user?.full_name}
         </div>

@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import { useLanguage } from '../../i18n/LanguageContext';
+import BrandName from '../shared/BrandName';
 import LanguageSwitch from '../shared/LanguageSwitch';
 
 export default function ReceptionLayout() {
@@ -25,7 +26,7 @@ export default function ReceptionLayout() {
               style={{ background: 'none', border: '1px solid #fff', color: '#fff', borderRadius: 6, fontSize: '1.25rem', padding: '0 12px', minHeight: 44, cursor: 'pointer' }}>
               {open ? '✕' : '☰'}
             </button>
-            <span style={{ fontWeight: 'bold' }}>{t('Reception')}</span>
+            <BrandName section={t('Reception')} />
           </div>
           {open && (
             <nav style={{ display: 'flex', flexDirection: 'column', padding: '0 12px 12px', gap: 4, borderTop: '1px solid rgba(255,255,255,0.2)' }}>
@@ -46,7 +47,7 @@ export default function ReceptionLayout() {
       ) : (
         <header style={{ background: '#7e22ce', color: '#fff', padding: '0.75rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-            <span style={{ fontWeight: 'bold' }}>Reception</span>
+            <BrandName section="Reception" />
             <NavLink to="/reception" end style={navStyle}>Students</NavLink>
             <NavLink to="/reception/course-students" style={navStyle}>Course Students</NavLink>
             <NavLink to="/reception/exams" style={navStyle}>Exams</NavLink>

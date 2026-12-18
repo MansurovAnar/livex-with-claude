@@ -140,10 +140,10 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .landing-drawer { animation: lx-drawer-in .22s ease-out; }
   .landing-drawer-lang .lang-switch button { min-height: 48px; font-size: 1rem !important; }
   @keyframes lx-drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
-  /* Brand "LIVEX.HƏDƏF-BALAKƏN." shrinks and may wrap so it shares the top row with Login at 320px */
-  .landing-brand { flex: 1 1 0; min-width: 0; gap: 0.5rem !important; font-size: 1rem !important; letter-spacing: 0 !important; line-height: 1.2; }
-  .landing-brand-text { overflow-wrap: anywhere; }
-  .landing-brand-logo { width: 40px !important; height: 40px !important; border-radius: 10px !important; }
+  /* Full brand name (LV#110) shrinks and wraps so it shares the top row with Login at 320px */
+  .landing-brand { flex: 1 1 0; min-width: 0; gap: 6px !important; font-size: 0.75rem !important; line-height: 1.25; }
+  .landing-brand-text { min-width: 0 !important; overflow-wrap: anywhere; }
+  .landing-brand-logo { width: 32px !important; height: 32px !important; border-radius: 8px !important; }
   .landing-hero { min-height: auto !important; padding: 2.5rem 16px 5rem !important; }
   .landing-footer-contacts a { display: inline-block; padding: 10px 0; }
   .landing-hero h1 { font-size: 2.3rem !important; }

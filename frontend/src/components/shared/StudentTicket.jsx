@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toBlob } from 'html-to-image';
+import { BRAND_NAME } from './BrandName';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
@@ -112,7 +113,7 @@ export default function StudentTicket({ data, onClose }) {
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '3mm' }}>
             <img
               src="/logo.png"
-              alt="Hədəf Kursları Balakən"
+              alt={BRAND_NAME}
               style={{ height: '26mm', objectFit: 'contain' }}
             />
           </div>
@@ -156,7 +157,7 @@ export default function StudentTicket({ data, onClose }) {
           <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '2mm', marginTop: '2mm' }}>
             {/* Center: org name */}
             <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#00bcd4', marginBottom: '1.5mm', letterSpacing: '0.03em' }}>
-              Hədəf Kursları Balakən
+              {BRAND_NAME}
             </div>
             {/* Contact row */}
             <div style={{ display: 'flex', justifyContent: 'center', gap: '8mm', alignItems: 'flex-start' }}>
