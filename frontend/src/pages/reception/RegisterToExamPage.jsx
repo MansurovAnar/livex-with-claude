@@ -5,6 +5,7 @@ import { listStudents } from '../../api/students.api';
 import { registerStudent } from '../../api/registrations.api';
 import StudentTicket from '../../components/shared/StudentTicket';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { classSectorText } from '../../utils/classSector';
 
 export default function RegisterToExamPage() {
   const navigate = useNavigate();
@@ -76,6 +77,8 @@ export default function RegisterToExamPage() {
         studentName: selectedStudent.full_name,
         studentNumber: selectedStudent.student_number,
         studentEmail: selectedStudent.email,
+        classLevel: selectedStudent.class_level,
+        sector: selectedStudent.sector,
         extraDetail: extraDetailOptions.length ? extraDetail : null,
         examTitle: exam?.title,
         examDate: exam?.scheduled_at,
@@ -160,7 +163,8 @@ export default function RegisterToExamPage() {
                     onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                     onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
                     <div style={{ fontWeight: 500 }}>{s.full_name}</div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{s.student_number} &bull; {s.email}</div>
+                    <div className="wrap-text" style={{ fontSize: '0.8rem', color: '#64748b' }}>{s.student_number} &bull; {s.email}</div>
+                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{classSectorText(s, t)}</div>
                   </div>
                 ))}
               </div>
@@ -170,6 +174,7 @@ export default function RegisterToExamPage() {
             <div style={{ marginTop: '0.5rem', padding: '0.6rem 0.75rem', background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: 6, fontSize: '0.875rem' }}>
               <strong>{selectedStudent.full_name}</strong>
               <span style={{ color: '#64748b', marginLeft: '0.5rem' }}>{selectedStudent.student_number} &bull; {selectedStudent.mobile_number || selectedStudent.email}</span>
+              <div style={{ color: '#64748b' }}>{classSectorText(selectedStudent, t)}</div>
             </div>
           )}
         </div>

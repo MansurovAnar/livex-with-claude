@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { toBlob } from 'html-to-image';
 import { BRAND_NAME } from './BrandName';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatDate } from '../../utils/formatDate';
 
 /**
  * Printable exam entry ticket (1/3 A4 = 210mm × 99mm).
- * data: { studentName, studentNumber, studentEmail, extraDetail, examTitle, examDate, examLocation, roomNumber, seatNumber }
+ * data: { studentName, studentNumber, studentEmail, classLevel, sector, extraDetail, examTitle, examDate, examLocation, roomNumber, seatNumber }
  */
 // Ticket width in CSS px (210mm at 96dpi); used to shrink it to fit narrow screens
 const TICKET_W = 794;
@@ -148,6 +149,8 @@ export default function StudentTicket({ data, onClose }) {
             <Field label={t('Date & Time')} value={dateStr} />
             <Field label={t('Location')} value={data.examLocation} />
             <div style={{ display: 'flex', gap: '6mm' }}>
+              <Field label={t('Class')} value={data.classLevel} />
+              <Field label={t('Sector')} value={data.sector && t(data.sector)} />
               {data.roomNumber && <Field label={t('Room')} value={data.roomNumber} />}
               {data.seatNumber && <Field label={t('Seat')} value={data.seatNumber} />}
             </div>
@@ -160,13 +163,17 @@ export default function StudentTicket({ data, onClose }) {
               {BRAND_NAME}
             </div>
             {/* Contact row */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '8mm', alignItems: 'flex-start' }}>
+            <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', gap: '8mm', alignItems: 'flex-start' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: '#475569', lineHeight: 1.6 }}>
                 <div>☎ 010-524-23-46</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                   <InstagramIcon size={11} />
                   <span>hedef_kurslari_balaken</span>
                 </div>
+              </div>
+              {/* Out of the flow so the fixed-height ticket doesn't grow; English month like the exam date */}
+              <div style={{ position: 'absolute', right: 0, bottom: 0, fontSize: 11, color: '#475569', lineHeight: 1.6 }}>
+                <span style={{ fontWeight: 700 }}>{t('Generated:')}</span> {formatDate(new Date())}
               </div>
             </div>
           </div>
