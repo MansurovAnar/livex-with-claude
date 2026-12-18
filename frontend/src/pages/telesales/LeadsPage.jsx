@@ -8,7 +8,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { formatDate } from '../../utils/formatDate';
 import { CallHistory, CallHistoryPanel, CallLogForm, LogCallModal, useLeadCalls } from './LeadCalls';
 import useExtraInfoOptions from '../../hooks/useExtraInfoOptions';
-import { ANOTHER_STUDENT_KEY, CLASSES, LANGUAGES, SECTORS, extraInfoLabel } from './leadOptions';
+import { ANOTHER_STUDENT_KEY, CLASSES, DEFAULT_LEAD_SORT, LANGUAGES, LEAD_SORTS, SECTORS, extraInfoLabel } from './leadOptions';
 import { EMPTY_MORE_FILTERS, MoreFiltersModal, countMoreFilters, moreFiltersFromParams, moreFiltersToParams } from './LeadMoreFilters';
 
 const emptyFilters = { class_level: '', sector: '', language: '' };
@@ -18,7 +18,7 @@ const dash = <span style={{ color: '#cbd5e1' }}>—</span>;
  * Telesales lead list. Mounted at /telesales (telesales) and /admin/telesales/leads (admin);
  * both roles see every lead and can edit it. Clicking a name opens the details modal.
  * Leads marked "phone number is not valid" live in a separate section and can be restored from there.
- * Search, filters ("More Filters" too, LV#80), page and tab are kept in the URL.
+ * Search, filters ("More Filters" too, LV#80), sort order (LV#84), page and tab are kept in the URL.
  */
 export default function LeadsPage() {
   const { user } = useAuth();
@@ -33,12 +33,14 @@ export default function LeadsPage() {
     limit: PAGE_SIZES.includes(Number(searchParams.get('limit'))) ? Number(searchParams.get('limit')) : 10,
     invalid: searchParams.get('invalid') === 'true',
     more: moreFiltersFromParams(searchParams),
+    sort: LEAD_SORTS.some(s => s.value === searchParams.get('sort')) ? searchParams.get('sort') : DEFAULT_LEAD_SORT,
   }));
 
   const [leads, setLeads] = useState([]);
   const [search, setSearch] = useState(initial.search);
   const [filters, setFilters] = useState(initial.filters);
   const [moreFilters, setMoreFilters] = useState(initial.more);
+  const [sort, setSort] = useState(initial.sort);
   const [showMore, setShowMore] = useState(false);
   const [page, setPage] = useState(initial.page);
   const [limit, setLimit] = useState(initial.limit);
@@ -55,13 +57,14 @@ export default function LeadsPage() {
   const [restoringId, setRestoringId] = useState(null);
 
   // quiet = refresh the rows in place (after logging a call) without the loading state
-  const load = (q = search, f = filters, p = 1, l = limit, inv = invalidView, quiet = false, m = moreFilters) => {
+  const load = (q = search, f = filters, p = 1, l = limit, inv = invalidView, quiet = false, m = moreFilters, s = sort) => {
     if (!quiet) setLoading(true);
     const params = { page: p, limit: l };
     if (inv) params.invalid = 'true';
     if (q.trim()) params.q = q.trim();
     Object.entries(f).forEach(([k, v]) => { if (v) params[k] = v; });
     Object.assign(params, moreFiltersToParams(m));
+    if (s !== DEFAULT_LEAD_SORT) params.sort = s;
     // Same params in the URL, without the defaults
     const url = { ...params };
     if (p === 1) delete url.page;
@@ -87,6 +90,10 @@ export default function LeadsPage() {
     const next = { ...filters, [name]: value };
     setFilters(next);
     load(search, next, 1);
+  };
+  const changeSort = (s) => {
+    setSort(s);
+    load(search, filters, 1, limit, invalidView, false, moreFilters, s);
   };
   const clearAll = () => {
     setSearch(''); setFilters(emptyFilters); setMoreFilters(EMPTY_MORE_FILTERS);
@@ -159,6 +166,9 @@ export default function LeadsPage() {
         <select value={filters.language} onChange={e => changeFilter('language', e.target.value)} style={filterSelect}>
           <option value="">{t('All languages')}</option>
           {LANGUAGES.map(l => <option key={l} value={l}>{t(l)}</option>)}
+        </select>
+        <select value={sort} onChange={e => changeSort(e.target.value)} aria-label={t('Sort')} title={t('Sort')} style={filterSelect}>
+          {LEAD_SORTS.map(s => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
         </select>
         <button type="button" onClick={() => setShowMore(true)} aria-haspopup="dialog" style={moreBtn(moreCount > 0)}>
           {moreCount > 0 ? t('More Filters ({n})', { n: moreCount }) : t('More Filters')}

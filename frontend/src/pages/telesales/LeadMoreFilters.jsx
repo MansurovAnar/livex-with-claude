@@ -12,7 +12,7 @@ import { extraInfoLabel } from './leadOptions';
  */
 const LIST_KEYS = ['last_answer', 'extra_info', 'school_ids', 'village_ids'];
 const TEXT_KEYS = [
-  'called_from', 'called_to', 'never_called', 'call_note', 'call_note_contains',
+  'called_from', 'called_to', 'already_called', 'never_called', 'call_note', 'call_note_contains',
   'father_name', 'parent_name', 'income_source', 'knows_hedef', 'other_info', 'other_info_contains',
 ];
 
@@ -34,7 +34,7 @@ export function moreFiltersToParams(f) {
   const params = {};
   LIST_KEYS.forEach(k => { if (f[k].length) params[k] = f[k].join(','); });
   TEXT_KEYS.forEach(k => { if (f[k].trim()) params[k] = f[k].trim(); });
-  if (params.never_called) { delete params.called_from; delete params.called_to; }
+  if (params.never_called) { delete params.called_from; delete params.called_to; delete params.already_called; }
   return params;
 }
 
@@ -117,10 +117,17 @@ export function MoreFiltersModal({ value, onApply, onClose }) {
             <input type="date" {...text('called_to')} disabled={!!draft.never_called} />
           </Field>
         </div>
-        <label className="lead-check" style={checkLabel}>
-          <input type="checkbox" checked={!!draft.never_called} onChange={e => set('never_called', e.target.checked ? 'true' : '')} style={checkbox} />
-          <span>{t('Never called')}</span>
-        </label>
+        {/* Only one of the two can be on */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 1.5rem' }}>
+          <label className="lead-check" style={checkLabel}>
+            <input type="checkbox" checked={!!draft.already_called} onChange={e => setDraft(d => ({ ...d, already_called: e.target.checked ? 'true' : '', never_called: '' }))} style={checkbox} />
+            <span>{t('Already called')}</span>
+          </label>
+          <label className="lead-check" style={checkLabel}>
+            <input type="checkbox" checked={!!draft.never_called} onChange={e => setDraft(d => ({ ...d, never_called: e.target.checked ? 'true' : '', already_called: '' }))} style={checkbox} />
+            <span>{t('Never called')}</span>
+          </label>
+        </div>
         <div className="form-grid" style={{ ...grid, marginTop: '0.75rem' }}>
           <Field label={t('Call note')}>{savedSelect('call_note', saved.call_notes)}</Field>
           <Field label={t('Call note contains')}><input {...text('call_note_contains')} /></Field>
