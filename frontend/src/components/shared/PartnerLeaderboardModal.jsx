@@ -2,26 +2,25 @@ import React, { useEffect, useState } from 'react';
 import apiClient from '../../api/apiClient';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-// Partner leaderboard (LV#38): active partners ranked by fully paid registrations
-// in completed exams. Partners with 0 registrations are not listed (the API
-// leaves them out); if the logged-in partner isn't listed, a note below the table
-// says they have no registrations. Places 1-3 get 3/2/1 stars; the logged-in
+// Partner leaderboard (LV#38, LV#111): the first 10 active partners ranked by fully
+// paid registrations in completed exams, without their numbers. If the logged-in
+// partner isn't listed, a note below the table shows how many registrations they
+// have and how many more they need to get into the list. Places 1-3 get 3/2/1 stars; the logged-in
 // partner's row is highlighted. Fits the phone screen without
 // horizontal scroll: names wrap inside the name column.
 export default function PartnerLeaderboardModal({ onClose }) {
   const { t, tError } = useLanguage();
   const [rows, setRows] = useState([]);
+  const [me, setMe] = useState(null); // set only when the partner isn't in the list
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     apiClient.get('/partner/leaderboard')
-      .then(res => setRows(res.data.data))
+      .then(res => { setRows(res.data.data); setMe(res.data.meta.me); })
       .catch(err => setError(tError(err, 'Failed to load leaderboard')))
       .finally(() => setLoading(false));
   }, []);
-
-  const meHasNone = !rows.some(p => p.is_me);
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
@@ -48,13 +47,11 @@ export default function PartnerLeaderboardModal({ onClose }) {
               <colgroup>
                 <col style={{ width: 52 }} />
                 <col />
-                <col style={{ width: '8rem' }} />
               </colgroup>
               <thead>
                 <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                   <th style={th} aria-label={t('Photo')} />
                   <th style={th}>{t('Partner')}</th>
-                  <th style={{ ...th, textAlign: 'right', whiteSpace: 'nowrap', overflowWrap: 'normal' }}>{t('Registrations')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -76,7 +73,6 @@ export default function PartnerLeaderboardModal({ onClose }) {
                           {p.is_me && <span style={{ color: '#047857', fontWeight: 500, fontSize: '0.8rem' }}> ({t('you')})</span>}
                         </div>
                       </td>
-                      <td style={{ ...td, textAlign: 'right', fontWeight: 700 }}>{p.paid_registrations}</td>
                     </tr>
                   );
                 })}
@@ -85,9 +81,10 @@ export default function PartnerLeaderboardModal({ onClose }) {
           </div>
         )}
 
-        {!loading && !error && meHasNone && (
+        {!loading && !error && me && (
           <div style={{ marginTop: rows.length ? '0.75rem' : 0, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569', padding: '0.75rem 1rem', borderRadius: 6, fontSize: '0.875rem', textAlign: 'center' }}>
-            {t('You do not have any registrations')}
+            <div>{t('Your paid registrations: {n}', { n: me.paid_registrations })}</div>
+            <div style={{ marginTop: '0.25rem', fontWeight: 600 }}>{t('To get into the list you need {n} more', { n: me.needed })}</div>
           </div>
         )}
 

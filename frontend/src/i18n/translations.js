@@ -402,10 +402,10 @@ export const AZ = {
   'Partner Leaderboard': 'Tərəfdaşların reytinqi',
   'Show Leaderboard': 'Reytinqi göstər',
   'Paid registrations in completed exams': 'Bitmiş imtahanlarda ödənilmiş qeydiyyatlar',
-  'Registrations': 'Qeydiyyatlar',
   'Photo': 'Şəkil',
   'you': 'siz',
-  'You do not have any registrations': 'Sizin heç qeydiyyatınız yoxdur',
+  'Your paid registrations: {n}': 'Ödənilmiş qeydiyyatlarınızın sayı: {n}',
+  'To get into the list you need {n} more': 'Siyahıya düşmək üçün daha {n} qeydiyyat lazımdır',
   'Failed to load leaderboard': 'Reytinqi yükləmək alınmadı',
 
   // ── O. Security gate ──
