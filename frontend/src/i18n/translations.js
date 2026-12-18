@@ -5,7 +5,6 @@
 
 export const AZ = {
   // ── A. Menus and layout ──
-  'Exam Control': 'İmtahan Nəzarəti',
   'Dashboard': 'İdarə paneli',
   'Exams': 'İmtahanlar',
   'Students': 'Şagirdlər',
@@ -70,7 +69,6 @@ export const AZ = {
   'Failed to save changes': 'Yadda saxlanmadı',
 
   // ── C. Login ──
-  'Exam Entrance Control': 'İmtahana Giriş Nəzarəti',
   'Email': 'Email',
   'Password': 'Şifrə',
   'Sign In': 'Daxil ol',
@@ -860,7 +858,7 @@ export const AZ = {
   'Class 7': '7-ci sinif',
   'Class 9': '9-cu sinif',
   'Class 11': '11-ci sinif',
-  '© {year} LIVEX. All rights reserved.': '© {year} LIVEX. Bütün hüquqlar qorunur.',
+  '© {year} {brand}. All rights reserved.': '© {year} {brand}. Bütün hüquqlar qorunur.',
   'No upcoming exams at the moment.': 'Hazırda qarşıdakı sınaq yoxdur.',
   'Failed to load exams': 'Sınaqları yükləmək alınmadı',
   'Select Exam': 'Sınaq seçin',

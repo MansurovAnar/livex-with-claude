@@ -5,6 +5,7 @@ import useIsMobile from '../../hooks/useIsMobile';
 import useDueCallbacks from '../../hooks/useDueCallbacks';
 import useNewPartnerApplications from '../../hooks/useNewPartnerApplications';
 import { useLanguage } from '../../i18n/LanguageContext';
+import BrandName from '../shared/BrandName';
 import LanguageSwitch from '../shared/LanguageSwitch';
 
 export default function AdminLayout() {
@@ -26,11 +27,11 @@ export default function AdminLayout() {
       <div className="app-topbar" style={{ display: 'none', alignItems: 'center', gap: 12, background: '#1e293b', color: '#fff', padding: '8px 12px' }}>
         <button aria-label={t('Open menu')} onClick={() => setOpen(true)}
           style={{ background: 'none', border: '1px solid #475569', color: '#fff', borderRadius: 6, fontSize: '1.25rem', padding: '0 12px', cursor: 'pointer' }}>☰</button>
-        <span style={{ fontWeight: 'bold' }}>{t('Exam Control')}</span>
+        <BrandName />
       </div>
       {open && isMobile && <div className="app-backdrop" onClick={() => setOpen(false)} />}
       <nav className={`app-sidebar${open ? ' open' : ''}`} style={{ width: 220, flexShrink: 0, background: '#1e293b', color: '#fff', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <div style={{ fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '1rem' }}>{t('Exam Control')}</div>
+        <BrandName style={{ marginBottom: '1rem' }} />
         <NavLink to="/admin" end style={navStyle}>{t('Dashboard')}</NavLink>
         <NavLink to="/admin/exams" style={navStyle}>{t('Exams')}</NavLink>
         <NavLink to="/admin/students" style={navStyle}>{t('Students')}</NavLink>

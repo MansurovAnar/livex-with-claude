@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import useIsMobile from '../../hooks/useIsMobile';
 import useDueCallbacks from '../../hooks/useDueCallbacks';
 import { useLanguage } from '../../i18n/LanguageContext';
+import BrandName from '../shared/BrandName';
 import LanguageSwitch from '../shared/LanguageSwitch';
 import OverdueCallsPanel from '../telesales/OverdueCallsPanel';
 
@@ -24,14 +25,14 @@ export default function TelesalesLayout() {
       <div className="app-topbar" style={{ display: 'none', alignItems: 'center', gap: 12, background: '#7c2d12', color: '#fff', padding: '8px 12px' }}>
         <button aria-label={t('Open menu')} onClick={() => setOpen(true)}
           style={{ background: 'none', border: '1px solid #9a3412', color: '#ffedd5', borderRadius: 6, fontSize: '1.25rem', padding: '0 12px', minHeight: 44, cursor: 'pointer' }}>☰</button>
-        <span style={{ fontWeight: 'bold', color: '#fdba74' }}>{t('Telesales')}</span>
+        <BrandName section={t('Telesales')} color="#fdba74" />
         {dueCallbacks > 0 && (
           <NavLink to="/telesales/callbacks" aria-label={t('{n} callbacks due', { n: dueCallbacks })} style={{ ...countBadge, textDecoration: 'none' }}>{dueCallbacks}</NavLink>
         )}
       </div>
       {open && isMobile && <div className="app-backdrop" onClick={() => setOpen(false)} />}
       <nav className={`app-sidebar${open ? ' open' : ''}`} style={{ width: 220, background: '#7c2d12', color: '#fff', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <div style={{ fontWeight: 'bold', fontSize: '1rem', marginBottom: '0.25rem', color: '#fdba74' }}>{t('Telesales')}</div>
+        <BrandName section={t('Telesales')} color="#fdba74" style={{ marginBottom: '0.25rem' }} />
         <div style={{ fontSize: '0.75rem', color: '#fdba74', marginBottom: '1rem', opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {user?.full_name}
         </div>

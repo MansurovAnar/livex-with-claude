@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { BRAND_NAME } from '../../components/shared/BrandName';
 import LanguageSwitch from '../../components/shared/LanguageSwitch';
 import { listPublicExams, submitExamApplication, submitPartnerApplication } from '../../api/public.api';
 import { nameInputValue } from '../../utils/nameCase';
@@ -180,14 +181,14 @@ export default function LandingPage({ page = 'home' }) {
             style={menuToggleBtn}>{menuOpen ? '✕' : '☰'}</button>
         )}
         <button type="button" onClick={goTop} className="landing-brand"
-          aria-label={isMobile ? 'LIVEX-H.B.' : 'LIVEX.HƏDƏF-BALAKƏN.'}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontWeight: 800, fontSize: '1.45rem', color: '#fff', letterSpacing: '0.03em', textAlign: 'left' }}>
+          aria-label={BRAND_NAME}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontWeight: 800, fontSize: '1.1rem', color: '#fff', lineHeight: 1.25, textAlign: 'left' }}>
           {/* Hədəf Kursları Balakən logo (same file as the student ticket) on a white tile so it reads on the dark header;
               background-size 125% trims the image's outer white margin */}
           <span aria-hidden="true" className="landing-brand-logo" style={{ width: 52, height: 52, flexShrink: 0, borderRadius: 12, background: '#fff url(/logo.png) center / 125% no-repeat', boxShadow: '0 0 16px rgba(34,211,238,0.45)' }} />
-          <span className="landing-brand-text" style={{ minWidth: 0 }}>
-            {/* Mobile shows the short brand so it fits on one line next to the menu button */}
-            LIVEX<span style={{ color: '#22d3ee' }}>{isMobile ? '-H.B.' : '.HƏDƏF-BALAKƏN.'}</span>
+          <span className="landing-brand-text" style={{ minWidth: '8.7em' }}>
+            {/* 8.7em keeps the name on at most two lines next to the desktop menu */}
+            {BRAND_NAME}
           </span>
         </button>
         {!isMobile && (
@@ -315,7 +316,7 @@ export default function LandingPage({ page = 'home' }) {
       </>)}
 
       <footer style={{ background: '#172554', color: 'rgba(255,255,255,0.7)', textAlign: 'center', padding: '1.5rem 1rem', fontSize: '0.95rem' }}>
-        {t('© {year} LIVEX. All rights reserved.', { year: new Date().getFullYear() })}
+        {t('© {year} {brand}. All rights reserved.', { year: new Date().getFullYear(), brand: BRAND_NAME })}
       </footer>
     </div>
   );
