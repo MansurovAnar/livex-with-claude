@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { resolveExtraDetail } = require('../services/examExtraDetail.service');
+const { studentClassError } = require('../services/examClass.service');
 const { removedRegistrationError } = require('../services/registrationRemoval.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
@@ -52,6 +53,8 @@ exports.register = async (req, res, next) => {
     const { student_id, seat_number, room_number, extra_detail } = req.body;
     const removed = await removedRegistrationError(pool, req.params.examId, student_id, { canRestore: true });
     if (removed) return res.status(409).json(removed);
+    const classError = await studentClassError(pool, req.params.examId, student_id);
+    if (classError) return res.status(409).json(classError);
     const extra = await resolveExtraDetail(pool, req.params.examId, extra_detail);
     if (extra.error) {
       return res.status(extra.status).json({ success: false, error: { code: extra.status === 404 ? 'NOT_FOUND' : 'VALIDATION', message: extra.error } });

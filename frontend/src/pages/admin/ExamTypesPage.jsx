@@ -73,13 +73,14 @@ export default function ExamTypesPage() {
                 <th style={th} className="hide-mobile">#</th>
                 <th style={th}>{t('Name')}</th>
                 <th style={th} className="hide-mobile">{t('Description')}</th>
+                <th style={th}>{t('Allowed classes')}</th>
                 <th style={th}>{t('Extra Details')}</th>
                 <th style={th}>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
               {types.length === 0 ? (
-                <tr><td colSpan={5} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>{t('No exam types yet.')}</td></tr>
+                <tr><td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>{t('No exam types yet.')}</td></tr>
               ) : types.map((et, i) => (
                 <tr key={et.id} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
                   <td style={{ ...td, color: '#94a3b8' }} className="hide-mobile">{i + 1}</td>
@@ -87,6 +88,7 @@ export default function ExamTypesPage() {
                   <td style={{ ...td, color: '#475569' }} className="hide-mobile wrap-text">
                     {et.description || <span style={{ color: '#cbd5e1' }}>—</span>}
                   </td>
+                  <td style={td}>{et.class_levels?.length ? et.class_levels.join(', ') : t('All classes')}</td>
                   <td style={td}>
                     {et.extra_details?.length
                       ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>

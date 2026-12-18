@@ -14,7 +14,8 @@ exports.list = async (req, res, next) => {
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     values.push(limit, offset);
     const { rows } = await pool.query(
-      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details
+      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details,
+              et.class_levels AS exam_type_class_levels
        FROM exams e
        LEFT JOIN exam_types et ON et.id = e.exam_type_id
        ${where} ORDER BY e.scheduled_at DESC LIMIT $${i++} OFFSET $${i}`,
@@ -27,7 +28,8 @@ exports.list = async (req, res, next) => {
 exports.get = async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details
+      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details,
+              et.class_levels AS exam_type_class_levels
        FROM exams e
        LEFT JOIN exam_types et ON et.id = e.exam_type_id
        WHERE e.id = $1 AND e.is_active = true`,

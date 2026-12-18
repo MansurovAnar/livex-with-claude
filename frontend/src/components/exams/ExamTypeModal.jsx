@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createExamType, updateExamType } from '../../api/examTypes.api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { CLASSES } from '../../utils/examClasses';
 
 // Create (examType = null) or edit an exam type. onSaved receives the saved row.
 export default function ExamTypeModal({ examType, onClose, onSaved }) {
@@ -11,6 +12,7 @@ export default function ExamTypeModal({ examType, onClose, onSaved }) {
     description: examType?.description || '',
   });
   const [details, setDetails] = useState(examType?.extra_details || []);
+  const [classLevels, setClassLevels] = useState(examType?.class_levels || []);
   const [newDetail, setNewDetail] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -32,6 +34,8 @@ export default function ExamTypeModal({ examType, onClose, onSaved }) {
   const updateDetail = (idx, value) => setDetails(d => d.map((v, i) => (i === idx ? value : v)));
   const removeDetail = (idx) => setDetails(d => d.filter((_, i) => i !== idx));
 
+  const toggleClass = (c) => setClassLevels(list => (list.includes(c) ? list.filter(v => v !== c) : [...list, c]));
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -39,7 +43,7 @@ export default function ExamTypeModal({ examType, onClose, onSaved }) {
     // Include a typed-but-not-added option so it isn't silently lost
     const extra_details = [...details, newDetail].map(d => d.trim()).filter(Boolean);
     try {
-      const payload = { ...form, extra_details };
+      const payload = { ...form, extra_details, class_levels: classLevels };
       const res = isEdit ? await updateExamType(examType.id, payload) : await createExamType(payload);
       onSaved(res.data.data);
     } catch (err) {
@@ -74,6 +78,22 @@ export default function ExamTypeModal({ examType, onClose, onSaved }) {
             <textarea name="description" value={form.description} onChange={handleChange} rows={3}
               style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
           </div>
+
+          <fieldset style={{ ...fieldStyle, border: 'none', padding: 0, margin: '0 0 1.25rem', minWidth: 0 }}>
+            <legend style={{ ...labelStyle, padding: 0 }}>{t('Allowed classes')}</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              {CLASSES.map(c => {
+                const on = classLevels.includes(c);
+                return (
+                  <label key={c} className="class-check" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.65rem', border: `1px solid ${on ? '#2563eb' : '#cbd5e1'}`, background: on ? '#eff6ff' : '#fff', color: on ? '#1d4ed8' : '#374151', borderRadius: 6, cursor: 'pointer', fontSize: '0.9rem' }}>
+                    <input type="checkbox" checked={on} onChange={() => toggleClass(c)} style={{ margin: 0 }} />
+                    {c}
+                  </label>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.35rem' }}>{t('If no class is selected, all classes can register.')}</div>
+          </fieldset>
 
           <div style={fieldStyle}>
             <label style={labelStyle}>{t('Extra Details')}</label>

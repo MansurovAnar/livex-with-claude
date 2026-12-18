@@ -84,6 +84,8 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .app-main .mobile-row input { width: auto !important; flex: 1 1 0 !important; min-width: 0 !important; }
   .radio-row    { flex-wrap: wrap !important; gap: 0.75rem 1.5rem !important; }
   .radio-row label { min-height: 44px; }
+  /* Exam type allowed classes (LV#103): 44px touch targets */
+  .class-check  { min-height: 44px; min-width: 52px; justify-content: center; }
   /* EN/AZ language switch: large tap targets */
   .lang-switch button { min-height: 44px; min-width: 44px; }
   /* Searchable dropdown: large tap targets for options and the clear button */

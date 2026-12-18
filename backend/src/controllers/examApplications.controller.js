@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { capitalizeName } = require('../services/studentEmail.service');
+const { isClassAllowed, CLASS_NOT_ALLOWED } = require('../services/examClass.service');
 
 // Exams open for public applications: every active exam the admin has in "scheduled" status (LV#81).
 // No date filter: the admin controls availability through the status.
@@ -11,7 +12,8 @@ const NOT_FOUND = { success: false, error: { code: 'NOT_FOUND', message: 'Applic
 exports.listPublicExams = async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT e.id, e.title, e.scheduled_at, e.duration_mins, e.exam_location, e.exam_cost, et.name AS exam_type_name
+      `SELECT e.id, e.title, e.scheduled_at, e.duration_mins, e.exam_location, e.exam_cost, et.name AS exam_type_name,
+              et.class_levels AS exam_type_class_levels
        FROM exams e
        LEFT JOIN exam_types et ON et.id = e.exam_type_id
        WHERE ${OPEN_EXAM_SQL}
@@ -28,10 +30,17 @@ exports.createPublic = async (req, res, next) => {
     const [firstName, lastName, fatherName] = [req.body.first_name, req.body.last_name, req.body.father_name]
       .map(v => capitalizeName(v.replace(/\s+/g, ' ')));
 
-    const { rows: exams } = await pool.query(`SELECT e.id FROM exams e WHERE e.id = $1 AND ${OPEN_EXAM_SQL}`, [exam_id]);
+    const { rows: exams } = await pool.query(
+      `SELECT e.id, et.class_levels
+       FROM exams e
+       LEFT JOIN exam_types et ON et.id = e.exam_type_id
+       WHERE e.id = $1 AND ${OPEN_EXAM_SQL}`,
+      [exam_id]
+    );
     if (!exams[0]) {
       return res.status(400).json({ success: false, error: { code: 'EXAM_NOT_OPEN', message: 'This exam is not open for registration' } });
     }
+    if (!isClassAllowed(exams[0].class_levels, class_level)) return res.status(400).json(CLASS_NOT_ALLOWED);
 
     const { rows: dup } = await pool.query(
       `SELECT 1 FROM exam_applications
