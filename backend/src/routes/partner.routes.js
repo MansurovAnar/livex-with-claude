@@ -5,6 +5,7 @@ const authorize = require('../middleware/authorize');
 const { getNextStudentNumber } = require('../services/studentNumber.service');
 const { cleanNamePart, buildFullName, generateStudentEmail } = require('../services/studentEmail.service');
 const { resolveExtraDetail } = require('../services/examExtraDetail.service');
+const { studentClassError } = require('../services/examClass.service');
 const { removedRegistrationError } = require('../services/registrationRemoval.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
@@ -174,7 +175,8 @@ router.post('/students', async (req, res, next) => {
 router.get('/exams', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details
+      `SELECT e.*, et.name AS exam_type_name, et.extra_details AS exam_type_extra_details,
+              et.class_levels AS exam_type_class_levels
        FROM exams e
        JOIN partner_profiles pp ON pp.user_id = $1
        LEFT JOIN exam_types et ON et.id = e.exam_type_id
@@ -218,6 +220,8 @@ router.post('/exams/:examId/register', async (req, res, next) => {
     }
     const removed = await removedRegistrationError(pool, req.params.examId, student_id, { canRestore: false });
     if (removed) return res.status(409).json(removed);
+    const classError = await studentClassError(pool, req.params.examId, student_id);
+    if (classError) return res.status(409).json(classError);
     const extra = await resolveExtraDetail(pool, req.params.examId, extra_detail);
     if (extra.error) {
       return res.status(extra.status).json({ success: false, error: { code: extra.status === 404 ? 'NOT_FOUND' : 'VALIDATION', message: extra.error } });

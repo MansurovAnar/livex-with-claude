@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { allowedClasses } from '../../utils/examClasses';
 import LanguageSwitch from '../../components/shared/LanguageSwitch';
 import { listPublicExams, submitExamApplication, submitPartnerApplication } from '../../api/public.api';
 import { nameInputValue } from '../../utils/nameCase';
@@ -11,7 +12,6 @@ import useIsMobile from '../../hooks/useIsMobile';
 // (scrollable cards) next to testimonials, and the registration form.
 // Same options as the reception Add Student form.
 const PREFIXES = ['010', '050', '051', '055', '070', '077', '099'];
-const CLASSES = Array.from({ length: 11 }, (_, i) => i + 1);
 const SECTORS = [{ value: 'Azerbaijan', label: 'Az' }, { value: 'Rus', label: 'Rus' }];
 const LANGUAGES = ['English', 'Russian', 'German', 'French'];
 const ROLE_HOME = { admin: '/admin', security: '/security', reception: '/reception', partner: '/partner', telesales: '/telesales' };
@@ -453,15 +453,23 @@ function RegistrationForm({ exams, preset }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
+  // Choosing an exam clears a class that this exam doesn't accept (LV#103).
+  const withExam = (f, examId) => {
+    const exam = exams.find(e => String(e.id) === String(examId));
+    const keepClass = allowedClasses(exam).includes(Number(f.class_level));
+    return { ...f, exam_id: examId, class_level: keepClass ? f.class_level : '' };
+  };
+  const classOptions = allowedClasses(exams.find(e => String(e.id) === String(form.exam_id)));
+
   // "Register" on an exam card preselects that exam.
   useEffect(() => {
-    if (preset) setForm(f => ({ ...f, exam_id: preset.id }));
+    if (preset) setForm(f => withExam(f, preset.id));
   }, [preset]);
 
   const handleChange = e => {
     const { name } = e.target;
     const value = name === 'mobile_number' ? e.target.value.replace(/\D/g, '').slice(0, 7) : nameInputValue(e.target);
-    setForm(f => ({ ...f, [name]: value }));
+    setForm(f => (name === 'exam_id' ? withExam(f, value) : { ...f, [name]: value }));
   };
 
   const handleSubmit = async e => {
@@ -526,7 +534,7 @@ function RegistrationForm({ exams, preset }) {
           <label style={labelStyle} htmlFor="app-class">{t('Class')}<Req /></label>
           <select id="app-class" name="class_level" value={form.class_level} onChange={handleChange} required className="lx-input" style={inputStyle}>
             <option value="">{t('Select class...')}</option>
-            {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
+            {classOptions.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div>

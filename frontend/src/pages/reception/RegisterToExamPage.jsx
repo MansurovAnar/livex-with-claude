@@ -5,6 +5,7 @@ import { listStudents } from '../../api/students.api';
 import { registerStudent } from '../../api/registrations.api';
 import StudentTicket from '../../components/shared/StudentTicket';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { isClassAllowed } from '../../utils/examClasses';
 
 export default function RegisterToExamPage() {
   const navigate = useNavigate();
@@ -61,12 +62,14 @@ export default function RegisterToExamPage() {
     searchRef.current?.focus();
   };
 
-  const extraDetailOptions = exams.find(ex => ex.id === selectedExam)?.exam_type_extra_details || [];
+  const currentExam = exams.find(ex => ex.id === selectedExam);
+  const extraDetailOptions = currentExam?.exam_type_extra_details || [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedStudent) { setError(t('Please select a student.')); return; }
     if (!selectedExam) { setError(t('Please select an exam.')); return; }
+    if (!isClassAllowed(currentExam, selectedStudent)) { setError(t('This class cannot register for this exam')); return; }
     if (extraDetailOptions.length > 0 && !extraDetail) { setError(t('Please select an extra detail.')); return; }
     setError(''); setRemovedFrom(null); setTicket(null); setSubmitting(true);
     try {
@@ -154,15 +157,23 @@ export default function RegisterToExamPage() {
             </div>
             {dropdownOpen && studentResults.length > 0 && (
               <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 6, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 10, maxHeight: 220, overflowY: 'auto' }}>
-                {studentResults.map(s => (
-                  <div key={s.id} onMouseDown={() => handleStudentSelect(s)}
-                    style={{ padding: '0.6rem 1rem', cursor: 'pointer', borderBottom: '1px solid #f1f5f9' }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                {studentResults.map(s => {
+                  const blocked = !isClassAllowed(currentExam, s);
+                  return (
+                  <div key={s.id} onMouseDown={e => (blocked ? e.preventDefault() : handleStudentSelect(s))} aria-disabled={blocked}
+                    style={{ padding: '0.6rem 1rem', cursor: blocked ? 'not-allowed' : 'pointer', opacity: blocked ? 0.65 : 1, borderBottom: '1px solid #f1f5f9' }}
+                    onMouseEnter={e => { if (!blocked) e.currentTarget.style.background = '#f8fafc'; }}
                     onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
                     <div style={{ fontWeight: 500 }}>{s.full_name}</div>
                     <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{s.student_number} &bull; {s.email}</div>
+                    {blocked && (
+                      <div style={{ fontSize: '0.8rem', color: '#dc2626' }}>
+                        {s.class_level ? t('Class {n} cannot register for this exam', { n: s.class_level }) : t('No class set — cannot register for this exam')}
+                      </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -180,8 +191,9 @@ export default function RegisterToExamPage() {
           <select value={selectedExam} onChange={e => { setSelectedExam(e.target.value); setExtraDetail(''); }} required style={inputStyle}>
             <option value="">{t('Select exam...')}</option>
             {exams.map(ex => (
-              <option key={ex.id} value={ex.id}>
+              <option key={ex.id} value={ex.id} disabled={!isClassAllowed(ex, selectedStudent)}>
                 {ex.title} — {new Date(ex.scheduled_at).toLocaleDateString()} {new Date(ex.scheduled_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                {ex.exam_type_class_levels?.length > 0 && ` (${t('Classes: {list}', { list: ex.exam_type_class_levels.join(', ') })})`}
               </option>
             ))}
           </select>

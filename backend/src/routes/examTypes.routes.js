@@ -11,7 +11,7 @@ const validationError = (res, message) =>
 const duplicateError = (res) =>
   res.status(409).json({ success: false, error: { code: 'DUPLICATE', message: 'An exam type with this name already exists' } });
 
-// Normalize body into { name, description, extra_details } or return an error message
+// Normalize body into { name, description, extra_details, class_levels } or return an error message
 function parseBody(body) {
   const name = (body.name || '').trim();
   const description = (body.description || '').trim() || null;
@@ -28,14 +28,20 @@ function parseBody(body) {
     seen.add(value.toLowerCase());
     extra_details.push(value);
   }
-  return { name, description, extra_details };
+
+  const levels = body.class_levels ?? [];
+  if (!Array.isArray(levels) || levels.some(c => !Number.isInteger(c) || c < 1 || c > 11)) {
+    return { error: 'class_levels must contain classes from 1 to 11' };
+  }
+  const class_levels = [...new Set(levels)].sort((a, b) => a - b);
+  return { name, description, extra_details, class_levels };
 }
 
 // List exam types
 router.get('/', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, name, description, extra_details, created_at, updated_at
+      `SELECT id, name, description, extra_details, class_levels, created_at, updated_at
        FROM exam_types
        WHERE is_active = true
        ORDER BY name`
@@ -50,8 +56,8 @@ router.post('/', async (req, res, next) => {
   if (parsed.error) return validationError(res, parsed.error);
   try {
     const { rows } = await pool.query(
-      `INSERT INTO exam_types (name, description, extra_details) VALUES ($1, $2, $3) RETURNING *`,
-      [parsed.name, parsed.description, parsed.extra_details]
+      `INSERT INTO exam_types (name, description, extra_details, class_levels) VALUES ($1, $2, $3, $4) RETURNING *`,
+      [parsed.name, parsed.description, parsed.extra_details, parsed.class_levels]
     );
     res.status(201).json({ success: true, data: rows[0] });
   } catch (err) {
@@ -67,10 +73,10 @@ router.put('/:id', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
       `UPDATE exam_types
-       SET name = $1, description = $2, extra_details = $3, updated_at = NOW()
-       WHERE id = $4 AND is_active = true
+       SET name = $1, description = $2, extra_details = $3, class_levels = $4, updated_at = NOW()
+       WHERE id = $5 AND is_active = true
        RETURNING *`,
-      [parsed.name, parsed.description, parsed.extra_details, req.params.id]
+      [parsed.name, parsed.description, parsed.extra_details, parsed.class_levels, req.params.id]
     );
     if (!rows.length) {
       return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Exam type not found' } });
