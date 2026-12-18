@@ -162,6 +162,7 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .landing-cta, .landing-submit { width: 100%; min-height: 48px; }
   .landing-section { padding: 2rem 12px !important; scroll-margin-top: 90px !important; }
   .landing-form { padding: 1rem !important; }
+  .landing-footer-contacts a { display: inline-block; padding: 10px 0; }
   .landing-form input:not([type="radio"]), .landing-form select { font-size: 17px !important; min-height: 44px; }
   .landing-form .radio-row label { min-height: 44px; }
 }
