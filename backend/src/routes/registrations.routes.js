@@ -15,8 +15,10 @@ router.get('/:examId/registrations/removed', authorize('admin', 'reception'), ct
 
 // PATCH /api/registrations/:id/payment
 router.patch('/:id/payment', authorize('admin', 'reception'), ctrl.updatePayment);
-// PATCH /api/registrations/:id/attendance  { attended }  — only while the exam is ongoing (LV#32)
+// PATCH /api/registrations/:id/attendance  { attended, payer? }  — only while the exam is ongoing (LV#32)
 router.patch('/:id/attendance', authorize('admin', 'reception'), ctrl.updateAttendance);
+// PATCH /api/registrations/:id/payer  { partner_id } or { name }  — who is going to pay (LV#69)
+router.patch('/:id/payer', authorize('admin', 'reception'), ctrl.updatePayer);
 // POST /api/registrations/:id/remove  { reason }  — soft remove from the exam
 // POST /api/registrations/:id/restore
 router.post('/:id/remove', authorize('admin', 'reception'), ctrl.remove);

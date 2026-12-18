@@ -825,6 +825,19 @@ export const AZ = {
   'Failed to save attendance': 'İştirakı yadda saxlamaq alınmadı',
   'Attendance can only be changed while the exam is ongoing': 'İştirak yalnız imtahan davam edərkən dəyişdirilə bilər',
   'attended must be true or false': 'attended dəyəri true və ya false olmalıdır',
+  // Who is going to pay (LV#69)
+  'Payer': 'Ödəyəcək şəxs',
+  'Set payer': 'Ödəyəcək şəxsi seç',
+  'Who is going to pay for this student?': 'Bu şagird üçün kim ödəyəcək?',
+  'Search partners or type a name...': 'Tərəfdaş axtarın və ya ad yazın...',
+  'If the payer is not a partner, type the name and choose "Add".': 'Ödəyəcək şəxs tərəfdaş deyilsə, adını yazın və "Əlavə et" seçin.',
+  'Select a partner or add a name.': 'Tərəfdaş seçin və ya ad əlavə edin.',
+  'Mark as attended without a payer': 'Ödəyəcək şəxs olmadan iştirak etdi kimi qeyd et',
+  'Failed to save payer': 'Ödəyəcək şəxsi yadda saxlamaq alınmadı',
+  'Skip': 'Keç',
+  'Failed to load partners': 'Tərəfdaşları yükləmək alınmadı',
+  'Partner not found': 'Tərəfdaş tapılmadı',
+  'Payer name is too long': 'Ödəyəcək şəxsin adı çox uzundur',
   '{n} did not attend (not counted as expected)': '{n} iştirak etməyib (gözlənilən gəlirə daxil edilmir)',
 
   // ── Last reception student number (LV#10) ──
