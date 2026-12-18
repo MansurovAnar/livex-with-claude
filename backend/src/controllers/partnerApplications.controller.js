@@ -24,8 +24,8 @@ exports.createPublic = async (req, res, next) => {
 
     await pool.query(
       `INSERT INTO partner_applications
-         (first_name, last_name, father_name, address, mobile_number, contact_method, call_time, heard_from)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+         (first_name, last_name, father_name, address, mobile_number, contact_method, call_time, heard_from, whatsapp_consent_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
       [firstName, lastName, fatherName, address.replace(/\s+/g, ' '), mobile_number, contact_method, call_time, heard_from]
     );
     res.status(201).json({ success: true });

@@ -151,6 +151,7 @@ erDiagram
         VARCHAR contact_method "whatsapp|call"
         VARCHAR call_time "required for call"
         VARCHAR heard_from "friend|booklet|hedef_call|social_media|my_child"
+        TSTZ    whatsapp_consent_at "nullable"
         VARCHAR status "new|contacted"
         TSTZ    contacted_at
         UUID    contacted_by FK "nullable"

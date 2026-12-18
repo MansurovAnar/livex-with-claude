@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { AZ, SERVER_PATTERNS } from './translations';
 
@@ -11,15 +11,16 @@ const isLang = v => v === 'en' || v === 'az';
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, v) => { try { localStorage.setItem(key, v); } catch { /* storage unavailable */ } };
 
-// Partners default to Azerbaijani, every other role to English.
-function initialLang(user) {
+// Partners default to Azerbaijani, every other role to English. Visitors who are not logged in
+// get the language the public page prefers (see preferLang), else English.
+function initialLang(user, preferred) {
   if (user) {
     const saved = read(userKey(user.id));
     if (isLang(saved)) return saved;
     return user.role === 'partner' ? 'az' : 'en';
   }
   const last = read(LAST_KEY);
-  return isLang(last) ? last : 'en';
+  return isLang(last) ? last : (preferred || 'en');
 }
 
 const fill = (text, vars) =>
@@ -29,10 +30,12 @@ const LanguageContext = createContext(null);
 
 export function LanguageProvider({ children }) {
   const { user } = useAuth();
+  const preferredRef = useRef(null);
   const [lang, setLangState] = useState(() => initialLang(user));
 
-  // Re-evaluate when the logged-in user changes (login / logout / hydration)
-  useEffect(() => { setLangState(initialLang(user)); }, [user?.id, user?.role]);
+  // Re-evaluate when the logged-in user changes (login / logout / hydration). On page load this
+  // runs after the public page's preferLang effect, so it must keep that preference (LV#109).
+  useEffect(() => { setLangState(initialLang(user, preferredRef.current)); }, [user?.id, user?.role]);
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
@@ -70,7 +73,9 @@ export function LanguageProvider({ children }) {
   // Public pages (landing page, LV#81) prefer a language for visitors who are not logged
   // in and have not picked one yet. Not saved, so the visitor's own choice still wins.
   const preferLang = useCallback((value) => {
-    if (!user && isLang(value) && !isLang(read(LAST_KEY))) setLangState(value);
+    if (!isLang(value)) return;
+    preferredRef.current = value;
+    if (!user && !isLang(read(LAST_KEY))) setLangState(value);
   }, [user?.id]);
 
   const value = useMemo(() => ({ lang, setLang, preferLang, t, tServer, tError }), [lang, setLang, preferLang, t, tServer, tError]);
