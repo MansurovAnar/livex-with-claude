@@ -124,13 +124,14 @@ function addMoreFilters(query, conditions, values) {
                       ORDER BY c.called_at DESC, c.created_at DESC LIMIT 1) = ANY(${param(answers)}::uuid[])`);
   }
 
-  // Any call in the date range (inclusive Baku-time days); never_called = no call at all
+  // Any call in the date range (inclusive Baku-time days); never_called = no call at all, already_called = at least one
   if (query.never_called === 'true') {
     conditions.push('NOT EXISTS (SELECT 1 FROM lead_calls c WHERE c.lead_id = l.id)');
   } else {
     const range = [];
     const from = textParam(query, 'called_from');
     const to = textParam(query, 'called_to');
+    if (query.already_called === 'true') conditions.push('EXISTS (SELECT 1 FROM lead_calls c WHERE c.lead_id = l.id)');
     if (isRealDate(from)) range.push(`c.called_at >= (${param(from)}::date)::timestamp AT TIME ZONE '${TZ}'`);
     if (isRealDate(to)) range.push(`c.called_at < (${param(to)}::date + 1)::timestamp AT TIME ZONE '${TZ}'`);
     if (range.length) conditions.push(`EXISTS (SELECT 1 FROM lead_calls c WHERE c.lead_id = l.id AND ${range.join(' AND ')})`);
@@ -193,8 +194,17 @@ exports.filterOptions = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// ?sort= values of the leads list (LV#84); lc is the lead's latest call. l.id keeps the pages stable on ties.
+const LEAD_SORTS = new Map([
+  ['newest', 'l.created_at DESC, l.id'],
+  ['called_first', 'lc.called_at DESC NULLS LAST, l.created_at DESC, l.id'],
+  ['not_called_first', 'lc.called_at ASC NULLS FIRST, l.created_at DESC, l.id'],
+  ['class_asc', 'l.class_level ASC, l.created_at DESC, l.id'],
+  ['class_desc', 'l.class_level DESC, l.created_at DESC, l.id'],
+]);
+
 // GET /api/telesales/leads — paginated list with the latest call; ?q= searches name, phone or school; ?class_level, ?sector, ?language filter,
-// plus the "More Filters" params of addMoreFilters().
+// plus the "More Filters" params of addMoreFilters(); ?sort is one of LEAD_SORTS (default newest).
 // Leads marked "phone number is not valid" are left out of the main list; ?invalid=true lists only those.
 exports.list = async (req, res, next) => {
   try {
@@ -228,6 +238,7 @@ exports.list = async (req, res, next) => {
     }
     addMoreFilters(req.query, conditions, values);
     const where = `WHERE ${conditions.join(' AND ')}`;
+    const orderBy = LEAD_SORTS.get(req.query.sort) || LEAD_SORTS.get('newest');
 
     const { rows: countRows } = await pool.query(
       `SELECT COUNT(*) FROM telesales_leads l JOIN schools s ON s.id = l.school_id ${where}`,
@@ -252,7 +263,7 @@ exports.list = async (req, res, next) => {
          LIMIT 1
        ) lc ON true
        ${where}
-       ORDER BY l.created_at DESC
+       ORDER BY ${orderBy}
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, offset]
     );

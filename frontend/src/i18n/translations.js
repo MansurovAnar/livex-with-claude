@@ -672,6 +672,7 @@ export const AZ = {
   'Last call response': 'Son zəngin cavabı',
   'Called from': 'Zəng tarixi (başlanğıc)',
   'Called to': 'Zəng tarixi (son)',
+  'Already called': 'Artıq zəng edilib',
   'Never called': 'Heç zəng edilməyib',
   'Call note': 'Zəng qeydi',
   'Call note contains': 'Zəng qeydində olan mətn',
@@ -682,6 +683,14 @@ export const AZ = {
   'Apply filters': 'Filtrləri tətbiq et',
   'No options': 'Seçim yoxdur',
   '{n} selected': '{n} seçilib',
+
+  // ── Telesales lead list: sorting (LV#84) ──
+  'Sort': 'Sırala',
+  'Newest first': 'Əvvəlcə yenilər',
+  'Called first': 'Əvvəlcə zəng edilənlər',
+  'Not called first': 'Əvvəlcə zəng edilməyənlər',
+  'Class: 1 to 11': 'Sinif: 1-dən 11-ə',
+  'Class: 11 to 1': 'Sinif: 11-dən 1-ə',
 
   // ── Telesales call log ──
   'Log call': 'Zəngi qeyd et',
