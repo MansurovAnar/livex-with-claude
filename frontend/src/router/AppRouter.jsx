@@ -20,6 +20,7 @@ import VillagesPage from '../pages/admin/VillagesPage';
 import ExtraInfoOptionsPage from '../pages/admin/ExtraInfoOptionsPage';
 import TelesalesReportsPage from '../pages/admin/TelesalesReportsPage';
 import PartnerApplicationsPage from '../pages/admin/PartnerApplicationsPage';
+import WhatsAppPage from '../pages/admin/WhatsAppPage';
 
 import SecurityLayout from '../components/layout/SecurityLayout';
 import ExamSelectorPage from '../pages/security/ExamSelectorPage';
@@ -97,6 +98,7 @@ export default function AppRouter() {
           <Route path="partners/:partnerId/exams" element={<PartnerExamsPage />} />
           <Route path="partners/:partnerId/exams/:examId/students" element={<PartnerExamStudentsPage />} />
           <Route path="schools" element={<SchoolsPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
           <Route path="telesales/villages" element={<VillagesPage />} />
           <Route path="telesales/extra-info-options" element={<ExtraInfoOptionsPage />} />
           <Route path="telesales/leads" element={<LeadsPage />} />
