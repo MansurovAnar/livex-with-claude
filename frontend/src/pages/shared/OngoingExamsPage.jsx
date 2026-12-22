@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { listExams } from '../../api/exams.api';
 import { listRegistrations, updatePayment, updateAttendance } from '../../api/registrations.api';
 import { useAuth } from '../../contexts/AuthContext';
+import PayerModal, { PayerCell } from '../../components/shared/PayerModal';
 import { useLanguage } from '../../i18n/LanguageContext';
 import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/PaymentMethodRadio';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
@@ -32,6 +33,7 @@ export default function OngoingExamsPage() {
   const [payError, setPayError] = useState('');
   const [saving, setSaving] = useState(false);
   const [attendanceSavingId, setAttendanceSavingId] = useState(null);
+  const [payerModal, setPayerModal] = useState(null); // { reg, markAttended }
 
   const isReception = user?.role === 'reception';
   const base = isReception ? '/reception' : '/admin';
@@ -87,6 +89,11 @@ export default function OngoingExamsPage() {
 
   // LV#32: tick / untick "attended" (all exams here are ongoing); optimistic, reverted on error
   const handleAttendance = async (reg, attended) => {
+    // LV#69: nothing paid yet but money is owed — ask who is going to pay first
+    if (attended && reg.due > Number(reg.amount_paid)) {
+      setPayerModal({ reg, markAttended: true });
+      return;
+    }
     const apply = (value) => setRows(prev => prev.map(r => r.id === reg.id
       ? { ...r, attended: value, is_attended: value || Number(r.amount_paid) > 0 }
       : r));
@@ -216,7 +223,7 @@ export default function OngoingExamsPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                  {['#', 'Exam Name', 'Full Name', 'Student Number', 'Mobile', 'Class', 'Sector', 'Language', 'Paid', 'Attended'].map(h => (
+                  {['#', 'Exam Name', 'Full Name', 'Student Number', 'Mobile', 'Class', 'Sector', 'Language', 'Paid', 'Payer', 'Attended'].map(h => (
                     <th key={h} style={th}>{t(h)}</th>
                   ))}
                 </tr>
@@ -224,7 +231,7 @@ export default function OngoingExamsPage() {
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={10}style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                    <td colSpan={11} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
                       {exams.length === 0
                         ? t('No exams are ongoing right now.')
                         : rows.length === 0
@@ -286,6 +293,9 @@ export default function OngoingExamsPage() {
                           )}
                         </div>
                       </td>
+                      <td style={{ ...td, minWidth: 110 }}>
+                        <PayerCell reg={r} owes={!fullyPaid} onEdit={(reg) => setPayerModal({ reg, markAttended: false })} />
+                      </td>
                       <td style={{ ...td, textAlign: 'center' }}>
                         <AttendanceCheckbox
                           checked={isAttended(r)}
@@ -302,6 +312,19 @@ export default function OngoingExamsPage() {
             </table>
           </div>
         </>
+      )}
+
+      {/* Payer Modal (LV#69) */}
+      {payerModal && (
+        <PayerModal
+          reg={payerModal.reg}
+          markAttended={payerModal.markAttended}
+          onClose={() => setPayerModal(null)}
+          onSaved={(changes) => {
+            setRows(prev => prev.map(r => r.id === payerModal.reg.id ? { ...r, ...changes } : r));
+            setPayerModal(null);
+          }}
+        />
       )}
 
       {/* Payment Modal */}

@@ -7,6 +7,7 @@ import StudentTicket from '../../components/shared/StudentTicket';
 import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/PaymentMethodRadio';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
 import { AttendanceCheckbox, AttendanceStatus, isAttended } from '../../components/shared/AttendanceMark';
+import PayerModal, { PayerCell } from '../../components/shared/PayerModal';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // Price the student owes: course students get their discount (FREE = 0), see due_amount from the API
@@ -42,6 +43,7 @@ export default function ExamStudentsPage() {
   const [removing, setRemoving] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
   const [attendanceSavingId, setAttendanceSavingId] = useState(null);
+  const [payerModal, setPayerModal] = useState(null); // { reg, markAttended }
 
   const backPath = user?.role === 'reception' ? '/reception/exams' : '/admin/exams';
 
@@ -89,6 +91,11 @@ export default function ExamStudentsPage() {
 
   // LV#32: tick / untick "attended" (ongoing exams only); optimistic, reverted on error
   const handleAttendance = async (reg, attended) => {
+    // LV#69: nothing paid yet but money is owed — ask who is going to pay first
+    if (attended && dueOf(reg, Number(exam.exam_cost)) > Number(reg.amount_paid)) {
+      setPayerModal({ reg, markAttended: true });
+      return;
+    }
     const apply = (value) => setRegistrations(prev => prev.map(r => r.id === reg.id
       ? { ...r, attended: value, is_attended: value || Number(r.amount_paid) > 0 }
       : r));
@@ -278,7 +285,7 @@ export default function ExamStudentsPage() {
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', ...(showAttendance ? ['Attended'] : []), ''].map(h => (
+              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', 'Payer', ...(showAttendance ? ['Attended'] : []), ''].map(h => (
                 <th key={h} style={th}>{t(h)}</th>
               ))}
             </tr>
@@ -286,7 +293,7 @@ export default function ExamStudentsPage() {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={11 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={12 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
                   {registrations.length === 0 ? t('No students registered for this exam yet.') : t('No students match the search or filters.')}
                 </td>
               </tr>
@@ -348,6 +355,9 @@ export default function ExamStudentsPage() {
                       )}
                       {r.is_course_student && <CourseDiscountBadge student={r} />}
                     </div>
+                  </td>
+                  <td style={{ ...td, minWidth: 110 }}>
+                    <PayerCell reg={r} owes={!fullyPaid} onEdit={(reg) => setPayerModal({ reg, markAttended: false })} />
                   </td>
                   {showAttendance && <td style={{ ...td, textAlign: 'center' }}>
                     {attendanceEditable ? (
@@ -485,6 +495,19 @@ export default function ExamStudentsPage() {
             seatNumber: ticketReg.seat_number,
           }}
           onClose={() => setTicketReg(null)}
+        />
+      )}
+
+      {/* Payer Modal (LV#69) */}
+      {payerModal && (
+        <PayerModal
+          reg={payerModal.reg}
+          markAttended={payerModal.markAttended}
+          onClose={() => setPayerModal(null)}
+          onSaved={(changes) => {
+            setRegistrations(prev => prev.map(r => r.id === payerModal.reg.id ? { ...r, ...changes } : r));
+            setPayerModal(null);
+          }}
         />
       )}
 

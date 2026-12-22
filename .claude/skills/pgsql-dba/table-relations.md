@@ -114,6 +114,8 @@ erDiagram
         UUID    registered_by FK
         NUMERIC amount_paid
         BOOLEAN bonus_awarded
+        UUID    payer_partner_id FK
+        VARCHAR payer_name "typed payer, if not a partner"
     }
 
     %% ── Exam expenses ────────────────────────────────────────────────
@@ -263,6 +265,7 @@ erDiagram
     users ||--o{ students               : "partner_id (SET NULL)"
     users ||--o{ exams                  : "created_by"
     users ||--o{ registrations          : "registered_by"
+    users ||--o{ registrations          : "payer_partner_id (SET NULL)"
     users ||--o{ entry_logs             : "checked_by"
     users ||--o{ partner_bonus_payments : "partner_id (CASCADE)"
     users ||--o{ partner_bonus_payments : "paid_by (SET NULL)"
@@ -310,6 +313,7 @@ erDiagram
 | `registrations.exam_id` | `exams.id` | CASCADE |
 | `registrations.student_id` | `students.id` | CASCADE |
 | `registrations.registered_by` | `users.id` | *(restrict)* |
+| `registrations.payer_partner_id` | `users.id` | SET NULL |
 | `entry_logs.exam_id` | `exams.id` | *(restrict)* |
 | `entry_logs.student_id` | `students.id` | *(restrict)* |
 | `entry_logs.registration_id` | `registrations.id` | *(restrict)* |

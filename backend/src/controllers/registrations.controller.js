@@ -3,6 +3,7 @@ const { resolveExtraDetail } = require('../services/examExtraDetail.service');
 const { removedRegistrationError } = require('../services/registrationRemoval.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
+const { resolvePayer } = require('../services/payer.service');
 
 const PAYMENT_METHODS = ['card', 'cash'];
 
@@ -11,6 +12,8 @@ exports.listByExam = async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT r.id, r.seat_number, r.room_number, r.amount_paid, r.payment_method, r.registered_at, r.extra_detail,
               r.attended, ${attendedSql('r')} AS is_attended,
+              -- Who is going to pay (LV#69): a partner or a typed name
+              r.payer_partner_id, COALESCE(py.full_name, r.payer_name) AS payer_name,
               s.id AS student_id, s.student_number, s.full_name, s.email, s.mobile_number, s.photo_url,
               s.is_course_student, s.is_free, s.discount_amount, s.discount_note,
               ${dueAmountSql('e', 's')} AS due_amount,
@@ -21,6 +24,7 @@ exports.listByExam = async (req, res, next) => {
        JOIN exams e ON e.id = r.exam_id
        LEFT JOIN users rb ON rb.id = r.registered_by AND rb.role = 'partner'
        LEFT JOIN users sp ON sp.id = s.partner_id
+       LEFT JOIN users py ON py.id = r.payer_partner_id
        WHERE r.exam_id = $1 AND r.removed_at IS NULL
        -- Registration order (earliest first), so the first partner to invite a student is listed first
        ORDER BY r.registered_at, r.id`,
@@ -134,9 +138,10 @@ exports.updatePayment = async (req, res, next) => {
 
 // LV#32: tick / untick "attended". Only while the exam is ongoing; a student with a
 // recorded payment always counts as attended, so they can't be unticked.
+// An optional payer (LV#69) is saved together with the tick.
 exports.updateAttendance = async (req, res, next) => {
   try {
-    const { attended } = req.body;
+    const { attended, payer } = req.body;
     if (typeof attended !== 'boolean') {
       return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: 'attended must be true or false' } });
     }
@@ -153,15 +158,41 @@ exports.updateAttendance = async (req, res, next) => {
     if (!attended && Number(existing[0].amount_paid) > 0) {
       return res.status(409).json({ success: false, error: { code: 'HAS_PAYMENT', message: 'Students with a recorded payment count as attended' } });
     }
+    const hasPayer = payer !== undefined;
+    const resolved = hasPayer ? await resolvePayer(pool, payer) : { partnerId: null, name: null };
+    if (resolved.error) return payerError(res, resolved);
     const { rows } = await pool.query(
       `UPDATE registrations r
        SET attended = $2,
            attended_at = CASE WHEN $2 THEN NOW() ELSE NULL END,
-           attended_by = CASE WHEN $2 THEN $3::uuid ELSE NULL END
+           attended_by = CASE WHEN $2 THEN $3::uuid ELSE NULL END,
+           payer_partner_id = CASE WHEN $4 THEN $5::uuid ELSE r.payer_partner_id END,
+           payer_name = CASE WHEN $4 THEN $6 ELSE r.payer_name END
        WHERE r.id = $1
        RETURNING r.id, r.attended, r.attended_at, ${attendedSql('r')} AS is_attended`,
-      [req.params.id, attended, req.user.id]
+      [req.params.id, attended, req.user.id, hasPayer, resolved.partnerId, resolved.name]
     );
+    res.json({ success: true, data: rows[0] });
+  } catch (err) { next(err); }
+};
+
+const payerError = (res, { status, error }) => res.status(status).json({
+  success: false, error: { code: status === 404 ? 'NOT_FOUND' : 'VALIDATION', message: error },
+});
+
+// LV#69: set or clear who is going to pay for the student. Allowed in any exam status,
+// because payments often arrive after the exam is completed.
+exports.updatePayer = async (req, res, next) => {
+  try {
+    const resolved = await resolvePayer(pool, req.body);
+    if (resolved.error) return payerError(res, resolved);
+    const { rows } = await pool.query(
+      `UPDATE registrations SET payer_partner_id = $2, payer_name = $3
+       WHERE id = $1 AND removed_at IS NULL
+       RETURNING id, payer_partner_id, payer_name`,
+      [req.params.id, resolved.partnerId, resolved.name]
+    );
+    if (!rows[0]) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Registration not found' } });
     res.json({ success: true, data: rows[0] });
   } catch (err) { next(err); }
 };
