@@ -10,6 +10,8 @@ const STUDENT_SECTORS = ['Azerbaijan', 'Rus'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STUDENT_COLS = 'id, student_number, full_name, email, mobile_number, class_level, sector, language, photo_url, created_at, '
   + 'is_course_student, discount_amount, is_free, discount_note';
+// LV#114: consent status of the student's WhatsApp number (green tick for admin)
+const WHATSAPP_CONSENT_SQL = '(SELECT wc.status FROM whatsapp_consents wc WHERE wc.phone = wa_phone(s.mobile_number)) AS whatsapp_consent';
 
 // Paginated, searchable student list. `courseOnly` limits it to course students.
 async function listStudents(req, res, next, { courseOnly = false } = {}) {
@@ -48,7 +50,7 @@ async function listStudents(req, res, next, { courseOnly = false } = {}) {
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const { rows } = await pool.query(
-      `SELECT ${STUDENT_COLS} FROM students s ${whereClause}
+      `SELECT ${STUDENT_COLS}, ${WHATSAPP_CONSENT_SQL} FROM students s ${whereClause}
        ORDER BY s.full_name LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, offset]
     );
