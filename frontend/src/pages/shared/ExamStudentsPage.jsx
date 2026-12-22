@@ -8,6 +8,8 @@ import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
 import { AttendanceCheckbox, AttendanceStatus, isAttended } from '../../components/shared/AttendanceMark';
 import { useLanguage } from '../../i18n/LanguageContext';
+import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
+import { getWhatsAppStatus, sendConsentRequests } from '../../api/whatsapp.api';
 
 // Price the student owes: course students get their discount (FREE = 0), see due_amount from the API
 const dueOf = (reg, examCost) => (reg.due_amount != null ? Number(reg.due_amount) : examCost);
@@ -42,6 +44,9 @@ export default function ExamStudentsPage() {
   const [removing, setRemoving] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
   const [attendanceSavingId, setAttendanceSavingId] = useState(null);
+  const isAdmin = user?.role === 'admin';
+  const [waStatus, setWaStatus] = useState(null);
+  const [waSending, setWaSending] = useState(null); // registration id, or 'bulk'
 
   const backPath = user?.role === 'reception' ? '/reception/exams' : '/admin/exams';
 
@@ -56,6 +61,33 @@ export default function ExamStudentsPage() {
   };
 
   useEffect(() => { load(); }, [id]);
+  useEffect(() => {
+    if (isAdmin) getWhatsAppStatus().then(res => setWaStatus(res.data.data)).catch(() => {});
+  }, [isAdmin]);
+
+  // LV#114: WhatsApp consent request (admin only). A single student can be asked again
+  // ("Resend"); the bulk button only asks numbers that were never asked.
+  const handleSendConsent = async (regs, resend) => {
+    setWaSending(resend ? regs[0].id : 'bulk');
+    try {
+      const res = await sendConsentRequests(regs.map(r => r.id), resend);
+      const { results, counts } = res.data.data;
+      const regRes = await listRegistrations(id);
+      setRegistrations(regRes.data.data);
+      if (resend) {
+        const r = results[0];
+        if (r && !['accepted', 'sent'].includes(r.status)) window.alert(`${t(WA_STATUS_LABELS[r.status] || r.status)}${r.error ? `: ${t(r.error)}` : ''}`);
+      } else {
+        window.alert(t('Sent: {sent} · Not sent: {not_sent} · Skipped: {skipped} · Failed: {failed}', {
+          sent: counts.accepted || 0, not_sent: counts.not_sent || 0, skipped: counts.skipped || 0, failed: counts.failed || 0,
+        }));
+      }
+    } catch (err) {
+      window.alert(tError(err, 'Failed to send the WhatsApp message'));
+    } finally {
+      setWaSending(null);
+    }
+  };
 
   const openModal = (reg) => {
     setPaymentModal(reg);
@@ -171,6 +203,10 @@ export default function ExamStudentsPage() {
     return true;
   });
   const setFilter = (key) => (e) => setFilters(f => ({ ...f, [key]: e.target.value }));
+  // Shown students whose number was never asked (one per number)
+  const notAsked = isAdmin
+    ? filtered.filter((r, i, list) => r.whatsapp_phone && !r.whatsapp_consent && list.findIndex(x => x.whatsapp_phone === r.whatsapp_phone) === i)
+    : [];
 
   return (
     <div>
@@ -273,12 +309,30 @@ export default function ExamStudentsPage() {
         )}
       </div>
 
+      {/* WhatsApp consent (admin, LV#114) */}
+      {isAdmin && (
+        <div className="toolbar" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
+          <button
+            onClick={() => window.confirm(t('Send the WhatsApp consent message to {n} numbers?', { n: notAsked.length })) && handleSendConsent(notAsked, false)}
+            disabled={!notAsked.length || waSending !== null}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', background: notAsked.length ? '#16a34a' : '#e2e8f0', color: notAsked.length ? '#fff' : '#64748b', border: 'none', borderRadius: 6, cursor: !notAsked.length || waSending !== null ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
+            <ChatIcon />
+            {waSending === 'bulk' ? t('Sending...') : t('Send consent message to students not asked yet ({n})', { n: notAsked.length })}
+          </button>
+          {waStatus && !waStatus.enabled && (
+            <span className="wrap-text" style={{ fontSize: '0.8rem', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: '0.3rem 0.6rem' }}>
+              {t('WhatsApp sending is off on this server: messages are only logged.')}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Students table */}
       <div className="table-scroll" style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', ...(showAttendance ? ['Attended'] : []), ''].map(h => (
+              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', ...(showAttendance ? ['Attended'] : []), ...(isAdmin ? ['WhatsApp'] : []), ''].map(h => (
                 <th key={h} style={th}>{t(h)}</th>
               ))}
             </tr>
@@ -286,7 +340,7 @@ export default function ExamStudentsPage() {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={11 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={11 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0) + (isAdmin ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
                   {registrations.length === 0 ? t('No students registered for this exam yet.') : t('No students match the search or filters.')}
                 </td>
               </tr>
@@ -300,6 +354,7 @@ export default function ExamStudentsPage() {
                 <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
                   <td style={{ ...td, color: '#94a3b8' }}>{i + 1}</td>
                   <td style={td}>
+                    <WhatsAppConsentTick consent={r.whatsapp_consent} />
                     <button
                       onClick={() => setTicketReg(r)}
                       style={{ background: 'none', border: 'none', color: '#7e22ce', fontWeight: 600, cursor: 'pointer', padding: 0, fontSize: '0.875rem', textDecoration: 'underline' }}>
@@ -361,6 +416,9 @@ export default function ExamStudentsPage() {
                     ) : (
                       <AttendanceStatus attended={isAttended(r)} examStatus={exam.status} />
                     )}
+                  </td>}
+                  {isAdmin && <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                    <WhatsAppConsentCell reg={r} sending={waSending} onSend={() => handleSendConsent([r], true)} />
                   </td>}
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>
                     {paid > 0 ? (
@@ -567,6 +625,37 @@ export default function ExamStudentsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+const WA_STATUS_LABELS = { accepted: 'Sent', sent: 'Sent', failed: 'Failed', not_sent: 'Not sent', skipped: 'Skipped' };
+
+function ChatIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z" />
+    </svg>
+  );
+}
+
+// WhatsApp column: consent state of the student's number, and the consent request button
+function WhatsAppConsentCell({ reg, sending, onSend }) {
+  const { t } = useLanguage();
+  if (!reg.whatsapp_phone) return <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{t('No valid number')}</span>;
+  if (reg.whatsapp_consent === 'opted_in') return <span style={{ color: '#16a34a', fontWeight: 600, fontSize: '0.8rem' }}>{t('Agreed')}</span>;
+  if (reg.whatsapp_consent === 'opted_out') return <span style={{ color: '#dc2626', fontWeight: 600, fontSize: '0.8rem' }}>{t('Declined')}</span>;
+  const busy = sending === reg.id;
+  const pending = reg.whatsapp_consent === 'pending';
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+      {pending && <span style={{ color: '#64748b', fontSize: '0.8rem' }}>{t('Asked')}</span>}
+      <button onClick={onSend} disabled={sending !== null}
+        title={t('Send consent message')}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#fff', color: '#15803d', border: '1px solid #86efac', borderRadius: 6, padding: '0.25rem 0.6rem', cursor: sending !== null ? 'not-allowed' : 'pointer', opacity: sending !== null && !busy ? 0.6 : 1, fontSize: '0.8rem', fontWeight: 600 }}>
+        <ChatIcon />
+        {busy ? t('Sending...') : pending ? t('Resend') : t('Send consent message')}
+      </button>
+    </span>
   );
 }
 

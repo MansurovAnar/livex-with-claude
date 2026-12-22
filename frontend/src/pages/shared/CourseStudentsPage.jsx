@@ -3,6 +3,7 @@ import { listCourseStudents, createCourseStudent, updateCourseStudent } from '..
 import { useAuth } from '../../contexts/AuthContext';
 import { PageSizeSelect, PaginationBar } from '../../components/shared/Pagination';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
+import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
 import useStudentEmailPreview from '../../hooks/useStudentEmailPreview';
 import { nameInputValue } from '../../utils/nameCase';
 
@@ -89,7 +90,7 @@ export default function CourseStudentsPage() {
                 ) : students.map(s => (
                   <tr key={s.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={td}>{s.student_number}</td>
-                    <td style={td}>{s.full_name}</td>
+                    <td style={td}><WhatsAppConsentTick consent={s.whatsapp_consent} />{s.full_name}</td>
                     <td className="hide-mobile wrap-text" style={td}>{s.email}</td>
                     <td style={td}>{s.mobile_number || <span style={{ color: '#cbd5e1' }}>—</span>}</td>
                     <td className="hide-mobile" style={td}>{s.class_level ?? <span style={{ color: '#cbd5e1' }}>—</span>}</td>
