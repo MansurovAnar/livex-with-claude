@@ -15,6 +15,9 @@ exports.listByExam = async (req, res, next) => {
               s.is_course_student, s.is_free, s.discount_amount, s.discount_note,
               ${dueAmountSql('e', 's')} AS due_amount,
               s.class_level, s.sector, s.language,
+              -- LV#114: WhatsApp number (NULL if not a valid mobile) and its consent status
+              wa_phone(s.mobile_number) AS whatsapp_phone,
+              (SELECT wc.status FROM whatsapp_consents wc WHERE wc.phone = wa_phone(s.mobile_number)) AS whatsapp_consent,
               -- Partner who registered the student; falls back to the student's own partner
               COALESCE(rb.full_name, sp.full_name) AS partner_name
        FROM registrations r JOIN students s ON s.id = r.student_id

@@ -100,7 +100,8 @@ router.get('/:partnerId/exams/:examId/students', async (req, res, next) => {
     const { rows } = await pool.query(`
       SELECT r.id, r.amount_paid, r.payment_method, r.registered_at, r.seat_number, r.room_number, r.extra_detail,
              s.full_name, s.student_number, s.email, s.mobile_number,
-             s.class_level, s.sector, s.language
+             s.class_level, s.sector, s.language,
+             (SELECT wc.status FROM whatsapp_consents wc WHERE wc.phone = wa_phone(s.mobile_number)) AS whatsapp_consent
       FROM registrations r
       JOIN students s ON s.id = r.student_id
       WHERE s.partner_id = $1 AND r.exam_id = $2 AND r.removed_at IS NULL

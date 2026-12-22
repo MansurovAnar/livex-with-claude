@@ -45,6 +45,7 @@ export default function AdminLayout() {
           </span>
         </NavLink>
         <NavLink to="/admin/schools" style={navStyle}>{t('Schools')}</NavLink>
+        <NavLink to="/admin/whatsapp" style={navStyle}>WhatsApp</NavLink>
         <div style={{ marginTop: '0.75rem', padding: '0 0.5rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#64748b' }}>{t('Telesales')}</div>
         <NavLink to="/admin/telesales/leads" style={subNavStyle}>{t('Leads')}</NavLink>
         <NavLink to="/admin/telesales/callbacks" style={subNavStyle}>
