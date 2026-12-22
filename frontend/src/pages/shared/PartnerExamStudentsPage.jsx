@@ -5,6 +5,7 @@ import { getExam } from '../../api/exams.api';
 import { updatePayment } from '../../api/registrations.api';
 import apiClient from '../../api/apiClient';
 import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/PaymentMethodRadio';
+import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function PartnerExamStudentsPage() {
@@ -145,7 +146,7 @@ export default function PartnerExamStudentsPage() {
               return (
                 <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
                   <td style={{ ...td, color: '#94a3b8' }}>{i + 1}</td>
-                  <td style={{ ...td, fontWeight: 600 }}>{r.full_name}</td>
+                  <td style={{ ...td, fontWeight: 600 }}><WhatsAppConsentTick consent={r.whatsapp_consent} />{r.full_name}</td>
                   <td style={td}>{r.student_number}</td>
                   <td style={td}>{r.email}</td>
                   <td style={td}>{r.mobile_number || <span style={{ color: '#cbd5e1' }}>—</span>}</td>

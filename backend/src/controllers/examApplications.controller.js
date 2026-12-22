@@ -47,6 +47,16 @@ exports.createPublic = async (req, res, next) => {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
       [exam_id, firstName, lastName, fatherName, class_level, sector, language, mobile_number]
     );
+    // LV#114: the ticked WhatsApp box is consent for this number. A number that declined
+    // on WhatsApp stays declined (admin can change it by hand).
+    await pool.query(
+      `INSERT INTO whatsapp_consents (phone, status, source, opted_in_at, updated_at)
+       SELECT wa_phone($1), 'opted_in', 'web_form', NOW(), NOW() WHERE wa_phone($1) IS NOT NULL
+       ON CONFLICT (phone) DO UPDATE SET status = 'opted_in', source = 'web_form', opted_in_at = NOW(),
+         updated_at = NOW(), updated_by = NULL
+       WHERE whatsapp_consents.status = 'pending'`,
+      [mobile_number]
+    );
     res.status(201).json({ success: true });
   } catch (err) { next(err); }
 };

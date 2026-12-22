@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/PaymentMethodRadio';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
+import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
 import { AttendanceCheckbox, isAttended } from '../../components/shared/AttendanceMark';
 
 // Price the student owes: course students get their discount (FREE = 0), see due_amount from the API
@@ -245,7 +246,7 @@ export default function OngoingExamsPage() {
                           {r.exam_title}
                         </button>
                       </td>
-                      <td style={{ ...td, minWidth: 140, fontWeight: 600 }}>{r.full_name}</td>
+                      <td style={{ ...td, minWidth: 140, fontWeight: 600 }}><WhatsAppConsentTick consent={r.whatsapp_consent} />{r.full_name}</td>
                       <td style={td}>
                         <span
                           title={r.partner_name ? t('Partner: {name}', { name: r.partner_name }) : t('No partner')}
