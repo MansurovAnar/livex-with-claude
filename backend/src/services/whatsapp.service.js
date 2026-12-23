@@ -18,6 +18,9 @@ function toWhatsAppPhone(raw) {
   return null;
 }
 
+// Meta took the message (it can still turn into 'failed' later)
+const DELIVERED_STATUSES = ['accepted', 'sent', 'delivered', 'read'];
+
 const SENDING_OFF = 'Sending is off (WHATSAPP_ENABLED)';
 const NOT_CONFIGURED = 'WhatsApp is not configured';
 const isConfigured = () => Boolean(cfg.token && cfg.phoneNumberId);
@@ -308,6 +311,6 @@ async function handleWebhook(body) {
 }
 
 module.exports = {
-  SENDING_OFF, NOT_CONFIGURED, toWhatsAppPhone, isConfigured, logMessage, consentError, sendTemplate,
+  DELIVERED_STATUSES, SENDING_OFF, NOT_CONFIGURED, toWhatsAppPhone, isConfigured, logMessage, consentError, sendTemplate,
   deliver, markFailed, markAsked, sendError, pauseQueue, verifySignature, handleWebhook,
 };
