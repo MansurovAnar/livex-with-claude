@@ -1,3 +1,6 @@
+// FREE course student (100% discount)
+exports.freeStudentSql = (s = 's') => `(${s}.is_course_student AND ${s}.is_free)`;
+
 // Price a student owes for an exam. Course students pay the exam cost minus their
 // fixed AZN discount (never below 0); FREE course students owe nothing.
 // `e` and `s` are the SQL aliases of the exams and students tables.

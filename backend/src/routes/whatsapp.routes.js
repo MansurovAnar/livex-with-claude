@@ -15,6 +15,7 @@ const admin = express.Router();
 admin.use(authenticate, authorize('admin'));
 admin.get('/status', ctrl.getStatus);
 admin.post('/consent-requests', ctrl.sendConsentRequests);
+admin.post('/exam-results', ctrl.sendExamResults);
 admin.get('/queue', ctrl.getQueue);
 admin.post('/queue/pause', ctrl.pauseQueue);
 admin.post('/queue/resume', ctrl.resumeQueue);

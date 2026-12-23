@@ -34,9 +34,11 @@ module.exports = {
   sendHours: parseHours(process.env.WHATSAPP_SEND_HOURS), // Baku time
 
   // Named body parameters ({{full_name}} …) of each approved template. consent_request has
-  // a "Bəli" quick-reply button; exam_results ({{full_name}}, {{student_id}}, {{web_site}})
-  // is approved too but not used yet.
+  // a "Bəli" quick-reply button. In exam_results (LV#95) student_id is the student number
+  // and web_site is where the parent looks up the results.
   templates: {
     consent_request: ['full_name', 'exam_name'],
+    exam_results: ['exam_name', 'full_name', 'student_id', 'web_site'],
   },
+  resultsSite: 'imtahanim.net',
 };

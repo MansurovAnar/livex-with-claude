@@ -5,12 +5,15 @@ const cfg = require('../config/whatsapp');
 const wa = require('../services/whatsapp.service');
 const queue = require('../services/whatsappQueue.service');
 const { attendedSql } = require('../services/attendance.service');
+const { freeStudentSql } = require('../services/coursePrice.service');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE_SIZES = [25, 50, 100];
 const MESSAGE_STATUSES = ['queued', 'sending', 'cancelled', 'accepted', 'sent', 'delivered', 'read', 'failed', 'not_sent', 'skipped', 'received'];
 const CONSENT_STATUSES = ['pending', 'opted_in', 'opted_out'];
 const MAX_BATCH = 500;
+// Siblings on one number: gap between their messages, Meta limits messages per number
+const SAME_NUMBER_GAP_SEC = 30;
 
 function pageOf(query) {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
@@ -18,6 +21,8 @@ function pageOf(query) {
   const limit = PAGE_SIZES.includes(requested) ? requested : PAGE_SIZES[0];
   return { page, limit, offset: (page - 1) * limit };
 }
+
+const countByStatus = results => results.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {});
 
 // Search by name (textSql gets the placeholder) or by phone digits: 050 123 → matches 99450123…
 function searchCondition(values, search, textSql, phoneCol) {
@@ -108,8 +113,59 @@ exports.sendConsentRequests = async (req, res, next) => {
       results.push({ registration_id: r.id, status: msg.status, error: msg.error });
     }
 
-    const counts = results.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {});
-    res.json({ success: true, data: { results, counts } });
+    res.json({ success: true, data: { results, counts: countByStatus(results) } });
+  } catch (err) { next(err); }
+};
+
+// LV#95: adds the exam results message (template exam_results) for the chosen registrations
+// to the queue. Only students who attended, are not FREE (their results aren't on the
+// website), agreed to messages and didn't get the results of this exam yet; failed ones can
+// be sent again. Unlike consent, every sibling on a shared number gets their own message.
+exports.sendExamResults = async (req, res, next) => {
+  try {
+    const ids = Array.isArray(req.body.registration_ids) ? req.body.registration_ids.filter(id => UUID_RE.test(id)) : [];
+    if (!ids.length || ids.length > MAX_BATCH) {
+      return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: `Choose between 1 and ${MAX_BATCH} students` } });
+    }
+    const { rows: regs } = await pool.query(
+      `SELECT r.id, r.exam_id, e.title AS exam_title, s.id AS student_id, s.full_name, s.student_number, s.mobile_number,
+              wa_phone(s.mobile_number) AS phone, wc.status AS consent,
+              ${attendedSql('r')} AS is_attended, ${freeStudentSql('s')} AS is_free,
+              EXISTS (SELECT 1 FROM whatsapp_messages m
+                      WHERE m.exam_id = r.exam_id AND m.template = 'exam_results' AND m.student_id = s.id
+                        AND m.status = ANY($2)) AS already_sent
+       FROM registrations r
+       JOIN students s ON s.id = r.student_id
+       JOIN exams e ON e.id = r.exam_id
+       LEFT JOIN whatsapp_consents wc ON wc.phone = wa_phone(s.mobile_number)
+       WHERE r.id = ANY($1::uuid[]) AND r.removed_at IS NULL
+       ORDER BY r.registered_at, r.id`,
+      [ids, wa.DELIVERED_STATUSES]
+    );
+
+    const results = [];
+    const perPhone = new Map();
+    for (const r of regs) {
+      const skip = error => results.push({ registration_id: r.id, status: 'skipped', error });
+      if (!r.is_attended) { skip('Did not attend'); continue; }
+      if (r.is_free) { skip('FREE student'); continue; }
+      if (r.already_sent) { skip('Already sent'); continue; }
+      const earlier = perPhone.get(r.phone) || 0;
+      const msg = await queue.enqueue({
+        phone: r.mobile_number,
+        template: 'exam_results',
+        values: { exam_name: r.exam_title, full_name: r.full_name, student_id: r.student_number, web_site: cfg.resultsSite },
+        studentId: r.student_id,
+        examId: r.exam_id,
+        sentBy: req.user.id,
+        consent: r.consent,
+        dedupeKey: `exam_results:${r.exam_id}:${r.student_id}`,
+        delaySec: earlier * SAME_NUMBER_GAP_SEC,
+      });
+      if (msg.status === 'queued') perPhone.set(r.phone, earlier + 1);
+      results.push({ registration_id: r.id, status: msg.status, error: msg.error });
+    }
+    res.json({ success: true, data: { results, counts: countByStatus(results) } });
   } catch (err) { next(err); }
 };
 

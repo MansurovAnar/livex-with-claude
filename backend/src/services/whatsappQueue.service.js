@@ -6,14 +6,16 @@ const logger = require('../utils/logger');
 const cfg = require('../config/whatsapp');
 const wa = require('./whatsapp.service');
 const { attendedSql } = require('./attendance.service');
+const { freeStudentSql } = require('./coursePrice.service');
 
 const MAX_ATTEMPTS = 5;
 const MAX_SLOWDOWN_MIN = 60;
 const ERROR_WAIT_MS = 60000;
 
 // Adds one message to the queue. The caller passes the number's consent status and a
-// dedupeKey: the same key can't wait in the queue twice. Returns { status, error }.
-async function enqueue({ phone: rawPhone, template, values, studentId, examId, sentBy, consent, dedupeKey }) {
+// dedupeKey: the same key can't wait in the queue twice. delaySec: not sent before that.
+// Returns { status, error }.
+async function enqueue({ phone: rawPhone, template, values, studentId, examId, sentBy, consent, dedupeKey, delaySec = 0 }) {
   const base = { direction: 'out', template, student_id: studentId, exam_id: examId, sent_by: sentBy };
   const phone = wa.toWhatsAppPhone(rawPhone);
   if (!phone) return wa.logMessage(pool, { ...base, phone: rawPhone || '—', status: 'skipped', error: 'Invalid number' });
@@ -25,10 +27,10 @@ async function enqueue({ phone: rawPhone, template, values, studentId, examId, s
 
   const { rows } = await pool.query(
     `INSERT INTO whatsapp_messages (direction, phone, template, params, student_id, exam_id, status, next_attempt_at, dedupe_key, sent_by)
-     VALUES ('out', $1, $2, $3, $4, $5, 'queued', NOW(), $6, $7)
+     VALUES ('out', $1, $2, $3, $4, $5, 'queued', NOW() + $8::int * INTERVAL '1 second', $6, $7)
      ON CONFLICT (dedupe_key) WHERE status IN ('queued', 'sending') DO NOTHING
      RETURNING status, error`,
-    [phone, template, values, studentId, examId, dedupeKey, sentBy]
+    [phone, template, values, studentId, examId, dedupeKey, sentBy, delaySec]
   );
   return rows[0] || { status: 'skipped', error: 'Already in the queue' };
 }
@@ -116,18 +118,24 @@ async function claimNext() {
   return rows[0];
 }
 
-// Things can change while a message waits: STOP from the parent, student removed or
-// attendance unticked, asked one by one meanwhile. Returns why not to send, or null.
+// Things can change while a message waits: STOP from the parent, student removed, tagged
+// FREE or attendance unticked, asked one by one meanwhile. Returns why not to send, or null.
 async function skipReason(row) {
   const { rows } = await pool.query(
     `SELECT (SELECT status FROM whatsapp_consents WHERE phone = $1) AS consent,
             (SELECT ${attendedSql('r')} FROM registrations r
-             WHERE r.student_id = $2 AND r.exam_id = $3 AND r.removed_at IS NULL LIMIT 1) AS attended`,
-    [row.phone, row.student_id, row.exam_id]
+             WHERE r.student_id = $2 AND r.exam_id = $3 AND r.removed_at IS NULL LIMIT 1) AS attended,
+            (SELECT ${freeStudentSql('s')} FROM students s WHERE s.id = $2) AS is_free,
+            EXISTS (SELECT 1 FROM whatsapp_messages m
+                    WHERE m.exam_id = $3 AND m.template = 'exam_results' AND m.student_id = $2 AND m.id <> $4
+                      AND m.status = ANY($5)) AS results_sent`,
+    [row.phone, row.student_id, row.exam_id, row.id, wa.DELIVERED_STATUSES]
   );
-  const { consent, attended } = rows[0];
+  const { consent, attended, is_free, results_sent } = rows[0];
   if (attended === null) return 'Not registered to the exam any more';
   if (!attended) return 'Did not attend';
+  if (row.template === 'exam_results' && is_free) return 'FREE student';
+  if (row.template === 'exam_results' && results_sent) return 'Already sent';
   if (row.template === 'consent_request' && consent === 'pending') return 'Already asked';
   return wa.consentError(row.template, consent);
 }
