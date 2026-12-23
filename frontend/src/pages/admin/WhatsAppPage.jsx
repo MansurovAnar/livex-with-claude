@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { getWhatsAppStatus, listWhatsAppMessages, listWhatsAppConsents, setWhatsAppConsent } from '../../api/whatsapp.api';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  getWhatsAppStatus, listWhatsAppMessages, listWhatsAppConsents, setWhatsAppConsent,
+  getWhatsAppQueue, pauseWhatsAppQueue, resumeWhatsAppQueue, cancelWhatsAppQueue,
+} from '../../api/whatsapp.api';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // LV#114: WhatsApp message log with delivery statuses, and the consent of each number
 const MESSAGE_STATUSES = {
+  queued: { label: 'In queue', color: '#7c3aed' },
+  sending: { label: 'Sending', color: '#2563eb' },
   accepted: { label: 'Accepted', color: '#2563eb' },
   sent: { label: 'Sent', color: '#2563eb' },
   delivered: { label: 'Delivered', color: '#16a34a' },
@@ -11,6 +16,7 @@ const MESSAGE_STATUSES = {
   failed: { label: 'Failed', color: '#dc2626' },
   not_sent: { label: 'Not sent', color: '#92400e' },
   skipped: { label: 'Skipped', color: '#64748b' },
+  cancelled: { label: 'Cancelled', color: '#64748b' },
   received: { label: 'Received', color: '#7e22ce' },
 };
 const CONSENT_STATUSES = {
@@ -20,6 +26,7 @@ const CONSENT_STATUSES = {
 };
 const SOURCES = { whatsapp: 'WhatsApp', web_form: 'Website form', admin: 'Admin' };
 const PAGE_SIZE = 25;
+const QUEUE_REFRESH_MS = 5000;
 
 const fmt = (v) => (v ? new Date(v).toLocaleString() : null);
 const dash = <span style={{ color: '#cbd5e1' }}>—</span>;
@@ -90,8 +97,9 @@ function useList(fetcher, filters) {
   const [error, setError] = useState('');
   const key = JSON.stringify(filters);
 
-  const load = (p = page) => {
-    setLoading(true);
+  // quiet: keep showing the current rows while loading
+  const load = (p = page, quiet = false) => {
+    if (!quiet) setLoading(true);
     setError('');
     fetcher({ ...filters, page: p, limit: PAGE_SIZE })
       .then(res => { setRows(res.data.data); setTotal(res.data.meta.total); setPage(p); })
@@ -102,6 +110,76 @@ function useList(fetcher, filters) {
   return { rows, total, page, loading, error, load };
 }
 
+// Bulk messages waiting to be sent (LV#116). `onProgress` runs when the number of waiting
+// messages changes, so the log below can follow.
+function QueuePanel({ onProgress }) {
+  const { t, tError } = useLanguage();
+  const [queue, setQueue] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const waitingRef = useRef(null);
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+
+  const show = (data) => {
+    setQueue(data);
+    if (waitingRef.current !== null && waitingRef.current !== data.waiting) onProgressRef.current();
+    waitingRef.current = data.waiting;
+  };
+  useEffect(() => {
+    const refresh = () => getWhatsAppQueue().then(res => show(res.data.data)).catch(() => {});
+    refresh();
+    const timer = setInterval(refresh, QUEUE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const run = async (action, question) => {
+    if (question && !window.confirm(question)) return;
+    setBusy(true);
+    try {
+      const res = await action();
+      show(res.data.data);
+    } catch (err) {
+      window.alert(tError(err, 'Failed to save'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!queue) return null;
+  const hour = (h) => `${String(h).padStart(2, '0')}:00`;
+  const hours = { from: hour(queue.send_hours.from), to: hour(queue.send_hours.to) };
+  let state;
+  if (!queue.enabled) state = { text: t('Sending is off'), color: '#92400e' };
+  else if (queue.paused && queue.resume_at) state = { text: t('Slowed down by WhatsApp, continues at {time}', { time: fmt(queue.resume_at) }), color: '#92400e' };
+  else if (queue.paused) state = { text: queue.paused_by_name ? t('Paused by {name}', { name: queue.paused_by_name }) : t('Paused because of an error'), color: '#dc2626' };
+  else if (!queue.waiting) state = { text: t('Queue is empty'), color: '#64748b' };
+  else if (!queue.within_send_hours) state = { text: t('Waiting for the sending hours ({from}–{to}, Baku)', hours), color: '#92400e' };
+  else if (queue.sent_24h >= queue.daily_limit) state = { text: t('Daily limit reached, continues when it frees up'), color: '#92400e' };
+  else state = { text: t('Sending...'), color: '#16a34a' };
+
+  return (
+    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.75rem 1rem', marginBottom: '1rem' }}>
+      <div className="toolbar" style={{ display: 'flex', gap: '0.5rem 1.25rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.875rem', color: '#374151' }}>
+        <strong>{t('Send queue')}</strong>
+        <span className="wrap-text" style={{ color: state.color, fontWeight: 600 }}>{state.text}</span>
+        <span>{t('Waiting: {n}', { n: queue.waiting })}</span>
+        <span>{t('Numbers in the last 24 hours: {n} / {limit}', { n: queue.sent_24h, limit: queue.daily_limit })}</span>
+        <span>{t('Sending hours: {from}–{to} (Baku)', hours)}</span>
+        {queue.paused
+          ? <button disabled={busy} onClick={() => run(resumeWhatsAppQueue)} style={{ ...primaryBtn, background: '#16a34a' }}>{t('Resume')}</button>
+          : <button disabled={busy} onClick={() => run(pauseWhatsAppQueue)} style={secondaryBtn}>{t('Pause')}</button>}
+        {queue.waiting > 0 && (
+          <button disabled={busy} onClick={() => run(cancelWhatsAppQueue, t('Remove all {n} waiting messages from the queue?', { n: queue.waiting }))}
+            style={{ ...secondaryBtn, color: '#dc2626' }}>
+            {t('Cancel waiting messages')}
+          </button>
+        )}
+      </div>
+      {queue.reason && <div className="wrap-text" style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#dc2626' }}>{queue.reason}</div>}
+    </div>
+  );
+}
+
 function MessagesTab() {
   const { t } = useLanguage();
   const [searchInput, setSearchInput] = useState('');
@@ -110,6 +188,7 @@ function MessagesTab() {
 
   return (
     <>
+      <QueuePanel onProgress={() => load(page, true)} />
       <div className="toolbar" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
         <input value={searchInput} onChange={e => setSearchInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && setFilters(f => ({ ...f, search: searchInput.trim() }))}

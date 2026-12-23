@@ -179,11 +179,26 @@ erDiagram
         TEXT    body "incoming text"
         UUID    student_id FK "nullable"
         UUID    exam_id FK "nullable"
-        VARCHAR status "accepted|sent|delivered|read|failed|not_sent|skipped|received"
+        VARCHAR status "queued|sending|cancelled|accepted|sent|delivered|read|failed|not_sent|skipped|received"
         TEXT    error
         UUID    sent_by FK "nullable"
         TSTZ    created_at
         TSTZ    status_at
+        JSONB   params "template parameters"
+        SMALLINT attempts
+        TSTZ    next_attempt_at
+        TSTZ    claimed_at
+        TSTZ    sent_at
+        VARCHAR dedupe_key "unique while queued|sending"
+    }
+    %% One row only: pause state of the send queue (LV#116)
+    whatsapp_queue_state {
+        BOOLEAN id PK
+        BOOLEAN paused
+        TEXT    reason
+        TSTZ    resume_at "NULL = admin must resume"
+        UUID    updated_by FK "nullable"
+        TSTZ    updated_at
     }
 
     %% ── Telesales ────────────────────────────────────────────────────
@@ -298,6 +313,7 @@ erDiagram
     users ||--o{ partner_applications   : "contacted_by (SET NULL)"
     users ||--o{ whatsapp_consents      : "updated_by (SET NULL)"
     users ||--o{ whatsapp_messages      : "sent_by (SET NULL)"
+    users ||--o{ whatsapp_queue_state   : "updated_by (SET NULL)"
     students ||--o{ whatsapp_messages   : "student_id (SET NULL)"
     exams    ||--o{ whatsapp_messages   : "exam_id (SET NULL)"
 
@@ -355,6 +371,7 @@ erDiagram
 | `whatsapp_messages.sent_by` | `users.id` | SET NULL |
 | `whatsapp_messages.student_id` | `students.id` | SET NULL |
 | `whatsapp_messages.exam_id` | `exams.id` | SET NULL |
+| `whatsapp_queue_state.updated_by` | `users.id` | SET NULL |
 | `telesales_leads.school_id` | `schools.id` | *(restrict)* |
 | `telesales_leads.village_id` | `villages.id` | *(restrict)* |
 | `telesales_leads.created_by` | `users.id` | SET NULL |

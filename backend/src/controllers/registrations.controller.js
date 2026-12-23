@@ -18,6 +18,9 @@ exports.listByExam = async (req, res, next) => {
               -- LV#114: WhatsApp number (NULL if not a valid mobile) and its consent status
               wa_phone(s.mobile_number) AS whatsapp_phone,
               (SELECT wc.status FROM whatsapp_consents wc WHERE wc.phone = wa_phone(s.mobile_number)) AS whatsapp_consent,
+              -- LV#116: a consent request to this number is waiting in the queue
+              EXISTS (SELECT 1 FROM whatsapp_messages wm WHERE wm.phone = wa_phone(s.mobile_number)
+                AND wm.template = 'consent_request' AND wm.status IN ('queued', 'sending')) AS whatsapp_queued,
               -- Partner who registered the student; falls back to the student's own partner
               COALESCE(rb.full_name, sp.full_name) AS partner_name
        FROM registrations r JOIN students s ON s.id = r.student_id
