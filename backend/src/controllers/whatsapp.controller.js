@@ -128,7 +128,7 @@ exports.sendExamResults = async (req, res, next) => {
       return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: `Choose between 1 and ${MAX_BATCH} students` } });
     }
     const { rows: regs } = await pool.query(
-      `SELECT r.id, r.exam_id, s.id AS student_id, s.full_name, s.student_number, s.mobile_number,
+      `SELECT r.id, r.exam_id, e.title AS exam_title, s.id AS student_id, s.full_name, s.student_number, s.mobile_number,
               wa_phone(s.mobile_number) AS phone, wc.status AS consent,
               ${attendedSql('r')} AS is_attended, ${freeStudentSql('s')} AS is_free,
               EXISTS (SELECT 1 FROM whatsapp_messages m
@@ -136,6 +136,7 @@ exports.sendExamResults = async (req, res, next) => {
                         AND m.status = ANY($2)) AS already_sent
        FROM registrations r
        JOIN students s ON s.id = r.student_id
+       JOIN exams e ON e.id = r.exam_id
        LEFT JOIN whatsapp_consents wc ON wc.phone = wa_phone(s.mobile_number)
        WHERE r.id = ANY($1::uuid[]) AND r.removed_at IS NULL
        ORDER BY r.registered_at, r.id`,
@@ -153,7 +154,7 @@ exports.sendExamResults = async (req, res, next) => {
       const msg = await queue.enqueue({
         phone: r.mobile_number,
         template: 'exam_results',
-        values: { full_name: r.full_name, student_id: r.student_number, web_site: cfg.resultsSite },
+        values: { exam_name: r.exam_title, full_name: r.full_name, student_id: r.student_number, web_site: cfg.resultsSite },
         studentId: r.student_id,
         examId: r.exam_id,
         sentBy: req.user.id,

@@ -38,7 +38,7 @@ module.exports = {
   // and web_site is where the parent looks up the results.
   templates: {
     consent_request: ['full_name', 'exam_name'],
-    exam_results: ['full_name', 'student_id', 'web_site'],
+    exam_results: ['exam_name', 'full_name', 'student_id', 'web_site'],
   },
   resultsSite: 'imtahanim.net',
 };
