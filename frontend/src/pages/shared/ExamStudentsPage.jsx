@@ -66,7 +66,8 @@ export default function ExamStudentsPage() {
   }, [isAdmin]);
 
   // LV#114: WhatsApp consent request (admin only). A single student can be asked again
-  // ("Resend"); the bulk button only asks numbers that were never asked.
+  // ("Resend") and gets the message right away; the bulk button adds the attended students
+  // whose number was never asked to the queue (LV#116).
   const handleSendConsent = async (regs, resend) => {
     setWaSending(resend ? regs[0].id : 'bulk');
     try {
@@ -76,10 +77,10 @@ export default function ExamStudentsPage() {
       setRegistrations(regRes.data.data);
       if (resend) {
         const r = results[0];
-        if (r && !['accepted', 'sent'].includes(r.status)) window.alert(`${t(WA_STATUS_LABELS[r.status] || r.status)}${r.error ? `: ${t(r.error)}` : ''}`);
+        if (r && !['accepted', 'sent', 'delivered', 'read'].includes(r.status)) window.alert(`${t(WA_STATUS_LABELS[r.status] || r.status)}${r.error ? `: ${t(r.error)}` : ''}`);
       } else {
-        window.alert(t('Sent: {sent} · Not sent: {not_sent} · Skipped: {skipped} · Failed: {failed}', {
-          sent: counts.accepted || 0, not_sent: counts.not_sent || 0, skipped: counts.skipped || 0, failed: counts.failed || 0,
+        window.alert(t('Added to the queue: {queued} · Not sent: {not_sent} · Skipped: {skipped} · Failed: {failed}', {
+          queued: counts.queued || 0, not_sent: counts.not_sent || 0, skipped: counts.skipped || 0, failed: counts.failed || 0,
         }));
       }
     } catch (err) {
@@ -203,9 +204,11 @@ export default function ExamStudentsPage() {
     return true;
   });
   const setFilter = (key) => (e) => setFilters(f => ({ ...f, [key]: e.target.value }));
-  // Shown students whose number was never asked (one per number)
+  // Shown students who attended and whose number was never asked (one per number)
   const notAsked = isAdmin
-    ? filtered.filter((r, i, list) => r.whatsapp_phone && !r.whatsapp_consent && list.findIndex(x => x.whatsapp_phone === r.whatsapp_phone) === i)
+    ? filtered
+      .filter(r => r.whatsapp_phone && !r.whatsapp_consent && !r.whatsapp_queued && isAttended(r))
+      .filter((r, i, list) => list.findIndex(x => x.whatsapp_phone === r.whatsapp_phone) === i)
     : [];
 
   return (
@@ -313,11 +316,11 @@ export default function ExamStudentsPage() {
       {isAdmin && (
         <div className="toolbar" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
           <button
-            onClick={() => window.confirm(t('Send the WhatsApp consent message to {n} numbers?', { n: notAsked.length })) && handleSendConsent(notAsked, false)}
+            onClick={() => window.confirm(t('Add the WhatsApp consent message for {n} numbers to the queue? The messages are sent one by one.', { n: notAsked.length })) && handleSendConsent(notAsked, false)}
             disabled={!notAsked.length || waSending !== null}
             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', background: notAsked.length ? '#16a34a' : '#e2e8f0', color: notAsked.length ? '#fff' : '#64748b', border: 'none', borderRadius: 6, cursor: !notAsked.length || waSending !== null ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
             <ChatIcon />
-            {waSending === 'bulk' ? t('Sending...') : t('Send consent message to students not asked yet ({n})', { n: notAsked.length })}
+            {waSending === 'bulk' ? t('Sending...') : t('Send consent message to attended students not asked yet ({n})', { n: notAsked.length })}
           </button>
           {waStatus && !waStatus.enabled && (
             <span className="wrap-text" style={{ fontSize: '0.8rem', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: '0.3rem 0.6rem' }}>
@@ -647,6 +650,7 @@ function WhatsAppConsentCell({ reg, sending, onSend }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
       {pending && <span style={{ color: '#64748b', fontSize: '0.8rem' }}>{t('Asked')}</span>}
+      {!pending && reg.whatsapp_queued && <span style={{ color: '#7c3aed', fontSize: '0.8rem' }}>{t('In queue')}</span>}
       <button onClick={onSend} disabled={sending !== null}
         title={t('Send consent message')}
         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#fff', color: '#15803d', border: '1px solid #86efac', borderRadius: 6, padding: '0.25rem 0.6rem', cursor: sending !== null ? 'not-allowed' : 'pointer', opacity: sending !== null && !busy ? 0.6 : 1, fontSize: '0.8rem', fontWeight: 600 }}>
