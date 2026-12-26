@@ -118,9 +118,26 @@ async function claimNext() {
   return rows[0];
 }
 
+// Marketing messages (LV#125) have no exam: the number must still agree, belong to a
+// student, and not have got this message yet
+async function marketingSkipReason(row) {
+  const { rows } = await pool.query(
+    `SELECT (SELECT status FROM whatsapp_consents WHERE phone = $1) AS consent,
+            EXISTS (SELECT 1 FROM students s WHERE s.is_active = true AND wa_phone(s.mobile_number) = $1) AS has_student,
+            EXISTS (SELECT 1 FROM whatsapp_messages m
+                    WHERE m.phone = $1 AND m.template = $2 AND m.id <> $3 AND m.status = ANY($4)) AS already_sent`,
+    [row.phone, row.template, row.id, wa.DELIVERED_STATUSES]
+  );
+  const { consent, has_student, already_sent } = rows[0];
+  if (!has_student) return 'No student with this number any more';
+  if (already_sent) return 'Already sent';
+  return wa.consentError(row.template, consent);
+}
+
 // Things can change while a message waits: STOP from the parent, student removed, tagged
 // FREE or attendance unticked, asked one by one meanwhile. Returns why not to send, or null.
 async function skipReason(row) {
+  if (cfg.marketingTemplates.includes(row.template)) return marketingSkipReason(row);
   const { rows } = await pool.query(
     `SELECT (SELECT status FROM whatsapp_consents WHERE phone = $1) AS consent,
             (SELECT ${attendedSql('r')} FROM registrations r

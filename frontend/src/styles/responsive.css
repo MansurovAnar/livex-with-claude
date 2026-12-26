@@ -132,6 +132,8 @@ select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .app-main .exam-multi-btn { width: 100% !important; font-size: 16px !important; }
   .exam-multi-list { width: 100% !important; }
   .exam-multi-option { min-height: 44px; align-items: center !important; }
+  .consent-filter { min-height: 44px; }
+  .consent-filter input { width: 22px !important; height: 22px !important; }
   /* Reception Students page (LV#10): last-number pill wraps instead of overflowing */
   .last-number-pill { max-width: 100%; overflow-wrap: anywhere; }
   /* Landing page (LV#81): one header row (hamburger on the left, brand, language + Login); the

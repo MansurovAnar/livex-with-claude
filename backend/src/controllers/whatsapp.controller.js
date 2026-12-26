@@ -6,6 +6,7 @@ const wa = require('../services/whatsapp.service');
 const queue = require('../services/whatsappQueue.service');
 const { attendedSql } = require('../services/attendance.service');
 const { freeStudentSql } = require('../services/coursePrice.service');
+const { addStudentFilters } = require('../services/studentFilters.service');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE_SIZES = [25, 50, 100];
@@ -164,6 +165,82 @@ exports.sendExamResults = async (req, res, next) => {
       });
       if (msg.status === 'queued') perPhone.set(r.phone, earlier + 1);
       results.push({ registration_id: r.id, status: msg.status, error: msg.error });
+    }
+    res.json({ success: true, data: { results, counts: countByStatus(results) } });
+  } catch (err) { next(err); }
+};
+
+// ── Marketing messages (LV#125) ──
+
+function unknownMarketingTemplate(template, res) {
+  if (cfg.marketingTemplates.includes(template)) return false;
+  res.status(400).json({ success: false, error: { code: 'VALIDATION', message: 'Unknown message type' } });
+  return true;
+}
+
+// Numbers that agreed to messages and belong to the students matching the search and filters
+// of the Students page. One row per number, with the state of its last message of this template.
+exports.listMarketingRecipients = async (req, res, next) => {
+  try {
+    const { template } = req.query;
+    if (unknownMarketingTemplate(template, res)) return;
+    const conditions = ['s.is_active = true', "wc.status = 'opted_in'"];
+    const values = [template, wa.DELIVERED_STATUSES];
+    addStudentFilters(conditions, values, req.query);
+    const { rows } = await pool.query(
+      `SELECT p.phone, p.students, last.status AS message_status, last.error AS message_error,
+              EXISTS (SELECT 1 FROM whatsapp_messages m
+                      WHERE m.phone = p.phone AND m.template = $1 AND m.status = ANY($2)) AS already_sent
+       FROM (SELECT wc.phone, string_agg(s.full_name, ', ' ORDER BY s.full_name, s.id) AS students
+             FROM students s
+             JOIN whatsapp_consents wc ON wc.phone = wa_phone(s.mobile_number)
+             WHERE ${conditions.join(' AND ')}
+             GROUP BY wc.phone) p
+       LEFT JOIN LATERAL (SELECT m.status, m.error FROM whatsapp_messages m
+                          WHERE m.phone = p.phone AND m.template = $1
+                          ORDER BY m.created_at DESC, m.id LIMIT 1) last ON true
+       ORDER BY p.students, p.phone`,
+      values
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) { next(err); }
+};
+
+// Adds a marketing template to the queue for the chosen numbers. Each number gets it once;
+// the message is logged under the number's first student.
+exports.sendMarketing = async (req, res, next) => {
+  try {
+    const { template } = req.body;
+    if (unknownMarketingTemplate(template, res)) return;
+    const phones = Array.isArray(req.body.phones) ? [...new Set(req.body.phones.map(wa.toWhatsAppPhone).filter(Boolean))] : [];
+    if (!phones.length || phones.length > MAX_BATCH) {
+      return res.status(400).json({ success: false, error: { code: 'VALIDATION', message: `Choose between 1 and ${MAX_BATCH} numbers` } });
+    }
+    // Only numbers of our active students
+    const { rows } = await pool.query(
+      `SELECT DISTINCT ON (wa_phone(s.mobile_number)) wa_phone(s.mobile_number) AS phone, s.id AS student_id, wc.status AS consent,
+              EXISTS (SELECT 1 FROM whatsapp_messages m
+                      WHERE m.phone = wa_phone(s.mobile_number) AND m.template = $2 AND m.status = ANY($3)) AS already_sent
+       FROM students s
+       LEFT JOIN whatsapp_consents wc ON wc.phone = wa_phone(s.mobile_number)
+       WHERE s.is_active = true AND wa_phone(s.mobile_number) = ANY($1::text[])
+       ORDER BY wa_phone(s.mobile_number), s.full_name, s.id`,
+      [phones, template, wa.DELIVERED_STATUSES]
+    );
+
+    const results = [];
+    for (const r of rows) {
+      if (r.already_sent) { results.push({ phone: r.phone, status: 'skipped', error: 'Already sent' }); continue; }
+      const msg = await queue.enqueue({
+        phone: r.phone,
+        template,
+        values: {},
+        studentId: r.student_id,
+        sentBy: req.user.id,
+        consent: r.consent,
+        dedupeKey: `${template}:${r.phone}`,
+      });
+      results.push({ phone: r.phone, status: msg.status, error: msg.error });
     }
     res.json({ success: true, data: { results, counts: countByStatus(results) } });
   } catch (err) { next(err); }

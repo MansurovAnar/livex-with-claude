@@ -7,6 +7,9 @@ export const sendConsentRequests = (registrationIds, resend = false) =>
 // LV#95: adds the exam results message for these registrations to the queue
 export const sendExamResults = (registrationIds) =>
   apiClient.post('/whatsapp/exam-results', { registration_ids: registrationIds });
+// LV#125: marketing messages from the Students page. params: { template, …student list filters }
+export const listMarketingRecipients = (params) => apiClient.get('/whatsapp/marketing/recipients', { params });
+export const sendMarketing = (template, phones) => apiClient.post('/whatsapp/marketing', { template, phones });
 // LV#116: queue of the bulk sends
 export const getWhatsAppQueue = () => apiClient.get('/whatsapp/queue');
 export const pauseWhatsAppQueue = () => apiClient.post('/whatsapp/queue/pause');

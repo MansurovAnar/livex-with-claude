@@ -106,6 +106,11 @@ async function markAsked(phone) {
 // sendError if Meta didn't accept it; the row is then still 'sending'.
 async function deliver(row) {
   const parameters = cfg.templates[row.template].map(name => ({ type: 'text', parameter_name: name, text: String(row.params?.[name] ?? '') }));
+  const image = cfg.headerImages[row.template];
+  const components = [
+    ...(image ? [{ type: 'header', parameters: [{ type: 'image', image: { link: image } }] }] : []),
+    ...(parameters.length ? [{ type: 'body', parameters }] : []),
+  ];
   const waId = await callApi({
     messaging_product: 'whatsapp',
     to: row.phone,
@@ -115,7 +120,7 @@ async function deliver(row) {
     template: {
       name: row.template,
       language: { code: cfg.languageCode },
-      ...(parameters.length ? { components: [{ type: 'body', parameters }] } : {}),
+      ...(components.length ? { components } : {}),
     },
   });
   // A status webhook can arrive before this update; keep its status

@@ -39,6 +39,14 @@ module.exports = {
   templates: {
     consent_request: ['full_name', 'exam_name'],
     exam_results: ['exam_name', 'full_name', 'student_id', 'web_site'],
+    new_year_congrat: [],
   },
+  // Templates with a picture header: Meta downloads it from this public address for every
+  // message. The files are in frontend/public/whatsapp.
+  headerImages: {
+    new_year_congrat: 'https://livex.hedefbalaken.com/whatsapp/new_year_congrat.png',
+  },
+  // Sent from "Marketing over WP" on the Students page (LV#125): once per number, no exam
+  marketingTemplates: ['new_year_congrat'],
   resultsSite: 'imtahanim.net',
 };
