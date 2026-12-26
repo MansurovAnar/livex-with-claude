@@ -284,13 +284,16 @@ router.get('/payments', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// ── Leaderboard (LV#38): all active partners ranked by paid registrations ─────
+// ── Leaderboard (LV#38, LV#111): first 10 active partners by paid registrations ─
 // Counts registrations of each partner's students in completed exams that are
 // actually and fully paid (amount_paid > 0 and >= the price owed). Removed
 // registrations and inactive exams don't count. Partners with 0 are left out.
-// Only names and counts are exposed.
+// Only the names of the first 10 are exposed, never other partners' counts. A
+// partner outside the list gets their own count and how many more they need:
+// one more than the 10th has (ties are ordered by name), or 1 if the list isn't full.
 
 const DUE = dueAmountSql('e', 's');
+const LEADERBOARD_SIZE = 10;
 
 router.get('/leaderboard', async (req, res, next) => {
   try {
@@ -307,7 +310,18 @@ router.get('/leaderboard', async (req, res, next) => {
       HAVING COUNT(e.id) > 0
       ORDER BY paid_registrations DESC, u.full_name
     `, [req.user.id]);
-    res.json({ success: true, data: rows });
+    const top = rows.slice(0, LEADERBOARD_SIZE);
+    let me = null; // only for a partner who isn't in the list
+    if (!top.some(p => p.is_me)) {
+      const own = rows.find(p => p.is_me)?.paid_registrations ?? 0;
+      const last = top.length === LEADERBOARD_SIZE ? top[top.length - 1].paid_registrations : 0;
+      me = { paid_registrations: own, needed: last - own + 1 };
+    }
+    res.json({
+      success: true,
+      data: top.map(({ full_name, is_me }) => ({ full_name, is_me })),
+      meta: { me },
+    });
   } catch (err) { next(err); }
 });
 
