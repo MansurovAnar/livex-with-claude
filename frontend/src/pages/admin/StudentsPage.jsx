@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PageSizeSelect, PaginationBar } from '../../components/shared/Pagination';
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
 import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
+import MarketingModal from '../../components/shared/MarketingModal';
 import StudentExamsModal from '../../components/shared/StudentExamsModal';
 import StudentFilters, { EMPTY_STUDENT_FILTERS, studentFiltersToParams } from '../../components/shared/StudentFilters';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -25,6 +26,8 @@ export default function StudentsPage() {
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState(EMPTY_STUDENT_FILTERS);
+  const [appliedSearch, setAppliedSearch] = useState(''); // search of the list on screen
+  const [marketingOpen, setMarketingOpen] = useState(false);
 
   const load = (q = '', p = 1, l = limit, f = filters) => {
     setLoading(true);
@@ -36,7 +39,7 @@ export default function StudentsPage() {
         const lastPage = Math.max(1, Math.ceil(meta.total / l));
         // Current page became empty (e.g. last item removed) — step back
         if (p > lastPage) return load(q, lastPage, l, f);
-        setStudents(data); setTotal(meta.total); setPage(p);
+        setStudents(data); setTotal(meta.total); setPage(p); setAppliedSearch(q);
       })
       .finally(() => setLoading(false));
   };
@@ -54,13 +57,21 @@ export default function StudentsPage() {
 
   return (
     <div>
-      <h2>{t('Students')}</h2>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 1rem', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2>{t('Students')}</h2>
+        {user?.role === 'admin' && (
+          <button onClick={() => setMarketingOpen(true)}
+            style={{ padding: '0.5rem 1rem', background: '#16a34a', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+            {t('Marketing over WP')}
+          </button>
+        )}
+      </div>
       <div className="toolbar" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
         <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && load(search)}
           placeholder={t('Search...')} style={{ flex: 1, padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: 4 }} />
         <button onClick={() => load(search)} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{t('Search')}</button>
       </div>
-      <StudentFilters value={filters} onChange={handleFiltersChange} />
+      <StudentFilters value={filters} onChange={handleFiltersChange} showConsent={user?.role === 'admin'} />
       <div className="pagination-top" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
         <PageSizeSelect limit={limit} onLimitChange={handleLimitChange} />
       </div>
@@ -95,6 +106,13 @@ export default function StudentsPage() {
         </div>
         <PaginationBar page={page} limit={limit} total={total} onPageChange={p => load(search, p)} />
         </>
+      )}
+
+      {marketingOpen && (
+        <MarketingModal
+          params={{ ...studentFiltersToParams(filters), ...(appliedSearch && { search: appliedSearch }) }}
+          onClose={() => setMarketingOpen(false)}
+        />
       )}
 
       {examsStudent && <StudentExamsModal student={examsStudent} onClose={() => setExamsStudent(null)} />}

@@ -4,24 +4,25 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 /**
  * Filter bar of the Students pages (LV#92): attended exams (multi-select of completed
- * exams), class and sector. Values map to GET /api/students params via studentFiltersToParams.
+ * exams), class and sector; with `showConsent` (admin) also WhatsApp consent (LV#125). Values map to GET /api/students params via studentFiltersToParams.
  */
 const CLASSES = Array.from({ length: 11 }, (_, i) => i + 1);
 const SECTORS = ['Azerbaijan', 'Rus'];
 
-export const EMPTY_STUDENT_FILTERS = { examIds: [], classLevel: '', sector: '' };
+export const EMPTY_STUDENT_FILTERS = { examIds: [], classLevel: '', sector: '', whatsappAgreed: false };
 
 export function studentFiltersToParams(f) {
   const params = {};
   if (f.examIds.length) params.exam_ids = f.examIds.join(',');
   if (f.classLevel) params.class_level = f.classLevel;
   if (f.sector) params.sector = f.sector;
+  if (f.whatsappAgreed) params.whatsapp_consent = 'opted_in';
   return params;
 }
 
 export const studentFiltersActive = (f) => Object.keys(studentFiltersToParams(f)).length > 0;
 
-export default function StudentFilters({ value, onChange }) {
+export default function StudentFilters({ value, onChange, showConsent = false }) {
   const { t } = useLanguage();
   const [exams, setExams] = useState([]);
   const [examsLoading, setExamsLoading] = useState(true);
@@ -50,6 +51,12 @@ export default function StudentFilters({ value, onChange }) {
         <option value="">{t('All sectors')}</option>
         {SECTORS.map(s => <option key={s} value={s}>{t(s)}</option>)}
       </select>
+      {showConsent && (
+        <label className="consent-filter" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.875rem', color: '#374151', cursor: 'pointer' }}>
+          <input type="checkbox" checked={value.whatsappAgreed} onChange={e => set('whatsappAgreed')(e.target.checked)} style={{ width: 16, height: 16, flex: 'none' }} />
+          {t('Agreed to WhatsApp messages')}
+        </label>
+      )}
       {studentFiltersActive(value) && (
         <button type="button" onClick={() => onChange(EMPTY_STUDENT_FILTERS)}
           style={{ padding: '0.45rem 0.75rem', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer', color: '#64748b' }}>

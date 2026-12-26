@@ -1013,6 +1013,15 @@ export const AZ = {
   'Add to queue ({n})': 'Növbəyə əlavə et ({n})',
   'Results messages:': 'Nəticə mesajları:',
   'Results': 'Nəticə',
+  // marketing messages on the Students page (LV#125)
+  'Marketing over WP': 'WP ilə marketinq',
+  'New Year greeting': 'Yeni il təbriki',
+  'Only numbers that agreed to WhatsApp messages, from the students that match the search and filters on the page. Each number gets the message once.':
+    'Səhifədəki axtarış və filtrlərə uyğun şagirdlərin yalnız WhatsApp mesajlarına razılıq vermiş nömrələri. Hər nömrəyə mesaj bir dəfə göndərilir.',
+  'Picture in the message': 'Mesajdakı şəkil',
+  'No students with WhatsApp consent': 'WhatsApp razılığı olan şagird yoxdur',
+  'Unknown message type': 'Naməlum mesaj növü',
+  'No student with this number any more': 'Bu nömrə ilə şagird artıq yoxdur',
   // reasons from the server
   'FREE student': 'FREE şagird',
   'Already sent': 'Artıq göndərilib',

@@ -2,12 +2,11 @@ const pool = require('../config/database');
 const { buildFullName, capitalizeName, generateStudentEmail } = require('../services/studentEmail.service');
 const { dueAmountSql } = require('../services/coursePrice.service');
 const { attendedSql } = require('../services/attendance.service');
+const { addStudentFilters } = require('../services/studentFilters.service');
 const { STUDENT_NUMBER_RE, MAX_STUDENT_NUMBER } = require('../services/studentNumber.service');
 
 const ALLOWED_PAGE_SIZES = [10, 25, 50];
 const DEFAULT_PAGE_SIZE = 10;
-const STUDENT_SECTORS = ['Azerbaijan', 'Rus'];
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STUDENT_COLS = 'id, student_number, full_name, email, mobile_number, class_level, sector, language, photo_url, created_at, '
   + 'is_course_student, discount_amount, is_free, discount_note';
 // LV#114: consent status of the student's WhatsApp number (green tick for admin)
@@ -24,28 +23,11 @@ async function listStudents(req, res, next, { courseOnly = false } = {}) {
     const conditions = ['s.is_active = true'];
     const values = [];
     if (courseOnly) conditions.push('s.is_course_student = true');
-    if (req.query.search) {
-      values.push(`%${req.query.search}%`);
-      const p = `$${values.length}`;
-      conditions.push(`(s.full_name ILIKE ${p} OR s.student_number ILIKE ${p} OR s.email ILIKE ${p} OR s.mobile_number ILIKE ${p})`);
-    }
-    // LV#92 filters — all combine with AND. Invalid values are ignored.
-    const classLevel = parseInt(req.query.class_level, 10);
-    if (classLevel >= 1 && classLevel <= 11) {
-      values.push(classLevel);
-      conditions.push(`s.class_level = $${values.length}`);
-    }
-    if (STUDENT_SECTORS.includes(req.query.sector)) {
-      values.push(req.query.sector);
-      conditions.push(`s.sector = $${values.length}`);
-    }
-    // Attended any of the selected exams (comma-separated exam ids)
-    const examIds = String(req.query.exam_ids || '').split(',').map(x => x.trim()).filter(x => UUID_RE.test(x));
-    if (examIds.length) {
-      values.push(examIds);
-      conditions.push(`EXISTS (SELECT 1 FROM registrations r
-        WHERE r.student_id = s.id AND r.exam_id = ANY($${values.length}::uuid[])
-          AND r.removed_at IS NULL AND ${attendedSql('r')})`);
+    addStudentFilters(conditions, values, req.query);
+    // LV#125: consent is shown to admin only, so only admin can filter by it
+    if (req.user.role === 'admin' && req.query.whatsapp_consent === 'opted_in') {
+      conditions.push(`EXISTS (SELECT 1 FROM whatsapp_consents wc
+        WHERE wc.phone = wa_phone(s.mobile_number) AND wc.status = 'opted_in')`);
     }
     const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
