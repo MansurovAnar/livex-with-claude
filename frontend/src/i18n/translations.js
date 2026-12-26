@@ -667,6 +667,10 @@ export const AZ = {
   // ── Telesales lead list: More Filters (LV#80) ──
   'More Filters': 'Əlavə filtrlər',
   'More Filters ({n})': 'Əlavə filtrlər ({n})',
+  'Copy link': 'Linki kopyala',
+  'Link copied': 'Link kopyalandı',
+  'Copy this link:': 'Bu linki kopyalayın:',
+  'Copy a link to this filtered list for the telesales team': 'Bu filtrlənmiş siyahının linkini telesatış komandası üçün kopyala',
   'Failed to load filter options': 'Filtr seçimlərini yükləmək alınmadı',
   'Any': 'Hamısı',
   'Last call response': 'Son zəngin cavabı',

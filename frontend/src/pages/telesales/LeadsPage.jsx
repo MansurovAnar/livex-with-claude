@@ -19,6 +19,7 @@ const dash = <span style={{ color: '#cbd5e1' }}>—</span>;
  * both roles see every lead and can edit it. Clicking a name opens the details modal.
  * Leads marked "phone number is not valid" live in a separate section and can be restored from there.
  * Search, filters ("More Filters" too, LV#80), page and tab are kept in the URL.
+ * Admin can copy that URL as a link for the telesales team (LV#101).
  */
 export default function LeadsPage() {
   const { user } = useAuth();
@@ -53,6 +54,7 @@ export default function LeadsPage() {
   const [invalidTotal, setInvalidTotal] = useState(0);
   const [notice, setNotice] = useState('');
   const [restoringId, setRestoringId] = useState(null);
+  const [copiedLink, setCopiedLink] = useState('');
 
   // quiet = refresh the rows in place (after logging a call) without the loading state
   const load = (q = search, f = filters, p = 1, l = limit, inv = invalidView, quiet = false, m = moreFilters) => {
@@ -99,6 +101,21 @@ export default function LeadsPage() {
   const moreCount = countMoreFilters(moreFilters);
   const handleLimitChange = (l) => { setLimit(l); load(search, filters, 1, l); };
   const hasFilter = search.trim() || Object.values(filters).some(Boolean) || moreCount > 0;
+
+  // Link to the applied filters in the telesales team's own Leads page; always opens on page 1
+  const shareParams = new URLSearchParams(searchParams);
+  ['page', 'limit'].forEach(k => shareParams.delete(k));
+  const canShare = user?.role === 'admin' && [...shareParams.keys()].some(k => k !== 'invalid');
+  const shareLink = `${window.location.origin}/telesales?${shareParams}`;
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      setCopiedLink(shareLink);
+    } catch {
+      // Clipboard is blocked or the site is not on HTTPS: let the admin copy it by hand
+      window.prompt(t('Copy this link:'), shareLink);
+    }
+  };
 
   const switchView = (inv) => {
     if (inv === invalidView) return;
@@ -166,6 +183,11 @@ export default function LeadsPage() {
         <button onClick={() => load(search, filters, 1)} style={{ padding: '0.5rem 1rem', background: '#c2410c', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{t('Search')}</button>
         {hasFilter && (
           <button onClick={clearAll} style={{ padding: '0.5rem 1rem', background: '#fff', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'pointer' }}>{t('Clear')}</button>
+        )}
+        {canShare && (
+          <button type="button" onClick={copyShareLink} title={t('Copy a link to this filtered list for the telesales team')} style={shareBtn}>
+            {copiedLink === shareLink ? `✓ ${t('Link copied')}` : t('Copy link')}
+          </button>
         )}
       </div>
 
@@ -426,6 +448,7 @@ const moreBtn = (active) => ({
   padding: '0.5rem 1rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.9rem',
   border: `1px solid ${active ? '#c2410c' : '#cbd5e1'}`, background: active ? '#fff7ed' : '#fff', color: active ? '#c2410c' : '#334155', fontWeight: active ? 600 : 400,
 });
+const shareBtn = { padding: '0.5rem 1rem', background: '#fff', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 4, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 };
 const filterSelect = { padding: '0.5rem 0.5rem', border: '1px solid #cbd5e1', borderRadius: 4, fontSize: '0.9rem', background: '#fff' };
 const sectionTitle = { fontSize: '0.95rem', color: '#7c2d12', margin: '0.25rem 0 0.75rem', paddingBottom: '0.35rem', borderBottom: '1px solid #fed7aa' };
 const detailGrid = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1rem', margin: '0 0 0.5rem' };

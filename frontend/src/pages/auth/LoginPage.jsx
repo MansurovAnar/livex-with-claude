@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import BrandName from '../../components/shared/BrandName';
@@ -8,6 +8,7 @@ import LanguageSwitch from '../../components/shared/LanguageSwitch';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { t, tError } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,7 +21,12 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      if (user.role === 'admin') navigate('/admin');
+      // Shared leads link opened while signed out (LV#101): keep its filters
+      const from = state?.from;
+      if (from?.pathname === '/telesales' && from.search && ['telesales', 'admin'].includes(user.role)) {
+        navigate(`/telesales${from.search}`, { replace: true });
+      }
+      else if (user.role === 'admin') navigate('/admin');
       else if (user.role === 'security') navigate('/security');
       else if (user.role === 'reception') navigate('/reception');
       else if (user.role === 'partner') navigate('/partner');
