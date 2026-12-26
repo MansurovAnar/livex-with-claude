@@ -4,6 +4,7 @@ import apiClient from '../../api/apiClient';
 import StudentTicket from '../../components/shared/StudentTicket';
 import PartnerLeaderboardModal from '../../components/shared/PartnerLeaderboardModal';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { classSectorText } from '../../utils/classSector';
 
 export default function PartnerRegisterPage() {
   const { t, tError } = useLanguage();
@@ -71,6 +72,8 @@ export default function PartnerRegisterPage() {
         studentName: selectedStudent.full_name,
         studentNumber: selectedStudent.student_number,
         studentEmail: selectedStudent.email,
+        classLevel: selectedStudent.class_level,
+        sector: selectedStudent.sector,
         extraDetail: extraDetailOptions.length ? extraDetail : null,
         examTitle: exam?.title,
         examDate: exam?.scheduled_at,
@@ -145,7 +148,8 @@ export default function PartnerRegisterPage() {
                     onMouseEnter={e => e.currentTarget.style.background = '#f0fdf4'}
                     onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
                     <div style={{ fontWeight: 500 }}>{s.full_name}</div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{s.student_number} &bull; {s.email}</div>
+                    <div className="wrap-text" style={{ fontSize: '0.8rem', color: '#64748b' }}>{s.student_number} &bull; {s.email}</div>
+                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{classSectorText(s, t)}</div>
                   </div>
                 ))}
               </div>
@@ -155,6 +159,7 @@ export default function PartnerRegisterPage() {
             <div style={{ marginTop: '0.5rem', padding: '0.6rem 0.75rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, fontSize: '0.875rem' }}>
               <strong>{selectedStudent.full_name}</strong>
               <span style={{ color: '#64748b', marginLeft: '0.5rem' }}>{selectedStudent.student_number}</span>
+              <div style={{ color: '#64748b' }}>{classSectorText(selectedStudent, t)}</div>
             </div>
           )}
         </div>

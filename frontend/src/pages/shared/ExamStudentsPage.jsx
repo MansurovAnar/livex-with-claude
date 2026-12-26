@@ -570,6 +570,8 @@ export default function ExamStudentsPage() {
             studentName: ticketReg.full_name,
             studentNumber: ticketReg.student_number,
             studentEmail: ticketReg.email,
+            classLevel: ticketReg.class_level,
+            sector: ticketReg.sector,
             extraDetail: ticketReg.extra_detail || null,
             examTitle: exam.title,
             examDate: exam.scheduled_at,

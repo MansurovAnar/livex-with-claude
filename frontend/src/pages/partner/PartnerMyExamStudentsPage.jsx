@@ -129,6 +129,8 @@ export default function PartnerMyExamStudentsPage() {
             studentName: ticketReg.full_name,
             studentNumber: ticketReg.student_number,
             studentEmail: ticketReg.email,
+            classLevel: ticketReg.class_level,
+            sector: ticketReg.sector,
             extraDetail: ticketReg.extra_detail || null,
             examTitle: examInfo.title,
             examDate: examInfo.scheduled_at,

@@ -442,6 +442,7 @@ export const AZ = {
   'Student number:': 'Şagird nömrəsi:',
   'LIVEX email:': 'LIVEX Email:',
   'Extra detail:': 'Əlavə detal:',
+  'Generated:': 'Yaradılma tarixi:',
   '🖨 Print': '🖨 Çap et',
   'Share ticket': 'Bileti paylaş',
   'exam ticket': 'imtahan bileti',
