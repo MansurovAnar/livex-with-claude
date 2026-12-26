@@ -158,6 +158,49 @@ erDiagram
         TSTZ    created_at
     }
 
+    %% ── WhatsApp (LV#114) ────────────────────────────────────────────
+    %% Consent is per phone; students match it by wa_phone(students.mobile_number)
+    whatsapp_consents {
+        VARCHAR phone PK "994XXXXXXXXX"
+        VARCHAR status "pending|opted_in|opted_out"
+        VARCHAR source "whatsapp|web_form|admin"
+        TSTZ    requested_at
+        TSTZ    opted_in_at
+        TSTZ    opted_out_at
+        UUID    updated_by FK "nullable"
+        TSTZ    updated_at
+    }
+    whatsapp_messages {
+        UUID    id PK
+        VARCHAR wa_message_id UK "Meta wamid"
+        VARCHAR direction "out|in"
+        VARCHAR phone
+        VARCHAR template
+        TEXT    body "incoming text"
+        UUID    student_id FK "nullable"
+        UUID    exam_id FK "nullable"
+        VARCHAR status "queued|sending|cancelled|accepted|sent|delivered|read|failed|not_sent|skipped|received"
+        TEXT    error
+        UUID    sent_by FK "nullable"
+        TSTZ    created_at
+        TSTZ    status_at
+        JSONB   params "template parameters"
+        SMALLINT attempts
+        TSTZ    next_attempt_at
+        TSTZ    claimed_at
+        TSTZ    sent_at
+        VARCHAR dedupe_key "unique while queued|sending"
+    }
+    %% One row only: pause state of the send queue (LV#116)
+    whatsapp_queue_state {
+        BOOLEAN id PK
+        BOOLEAN paused
+        TEXT    reason
+        TSTZ    resume_at "NULL = admin must resume"
+        UUID    updated_by FK "nullable"
+        TSTZ    updated_at
+    }
+
     %% ── Telesales ────────────────────────────────────────────────────
     telesales_leads {
         UUID     id PK
@@ -268,6 +311,11 @@ erDiagram
     users ||--o{ partner_bonus_payments : "paid_by (SET NULL)"
     users ||--o{ villages               : "created_by / updated_by (SET NULL)"
     users ||--o{ partner_applications   : "contacted_by (SET NULL)"
+    users ||--o{ whatsapp_consents      : "updated_by (SET NULL)"
+    users ||--o{ whatsapp_messages      : "sent_by (SET NULL)"
+    users ||--o{ whatsapp_queue_state   : "updated_by (SET NULL)"
+    students ||--o{ whatsapp_messages   : "student_id (SET NULL)"
+    exams    ||--o{ whatsapp_messages   : "exam_id (SET NULL)"
 
     exams          ||--o{ registrations : "exam_id (CASCADE)"
     students       ||--o{ registrations : "student_id (CASCADE)"
@@ -319,6 +367,11 @@ erDiagram
 | `partner_bonus_payments.partner_id` | `users.id` | CASCADE |
 | `partner_bonus_payments.paid_by` | `users.id` | SET NULL |
 | `partner_applications.contacted_by` | `users.id` | SET NULL |
+| `whatsapp_consents.updated_by` | `users.id` | SET NULL |
+| `whatsapp_messages.sent_by` | `users.id` | SET NULL |
+| `whatsapp_messages.student_id` | `students.id` | SET NULL |
+| `whatsapp_messages.exam_id` | `exams.id` | SET NULL |
+| `whatsapp_queue_state.updated_by` | `users.id` | SET NULL |
 | `telesales_leads.school_id` | `schools.id` | *(restrict)* |
 | `telesales_leads.village_id` | `villages.id` | *(restrict)* |
 | `telesales_leads.created_by` | `users.id` | SET NULL |

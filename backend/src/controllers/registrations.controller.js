@@ -15,12 +15,26 @@ exports.listByExam = async (req, res, next) => {
               s.is_course_student, s.is_free, s.discount_amount, s.discount_note,
               ${dueAmountSql('e', 's')} AS due_amount,
               s.class_level, s.sector, s.language,
+              -- LV#114: WhatsApp number (NULL if not a valid mobile) and its consent status
+              wa_phone(s.mobile_number) AS whatsapp_phone,
+              (SELECT wc.status FROM whatsapp_consents wc WHERE wc.phone = wa_phone(s.mobile_number)) AS whatsapp_consent,
+              -- LV#116: a consent request to this number is waiting in the queue
+              EXISTS (SELECT 1 FROM whatsapp_messages wm WHERE wm.phone = wa_phone(s.mobile_number)
+                AND wm.template = 'consent_request' AND wm.status IN ('queued', 'sending')) AS whatsapp_queued,
+              -- LV#95: the student's exam results message (the one sent or waiting, else the last try)
+              wr.status AS results_status, wr.error AS results_error, wr.status_at AS results_status_at,
               -- Partner who registered the student; falls back to the student's own partner
               COALESCE(rb.full_name, sp.full_name) AS partner_name
        FROM registrations r JOIN students s ON s.id = r.student_id
        JOIN exams e ON e.id = r.exam_id
        LEFT JOIN users rb ON rb.id = r.registered_by AND rb.role = 'partner'
        LEFT JOIN users sp ON sp.id = s.partner_id
+       LEFT JOIN (
+         SELECT DISTINCT ON (m.student_id) m.student_id, m.status, m.error, m.status_at
+         FROM whatsapp_messages m
+         WHERE m.exam_id = $1 AND m.template = 'exam_results' AND m.status <> 'cancelled'
+         ORDER BY m.student_id, (m.status IN ('queued', 'sending', 'accepted', 'sent', 'delivered', 'read')) DESC, m.created_at DESC
+       ) wr ON wr.student_id = s.id
        WHERE r.exam_id = $1 AND r.removed_at IS NULL
        -- Registration order (earliest first), so the first partner to invite a student is listed first
        ORDER BY r.registered_at, r.id`,

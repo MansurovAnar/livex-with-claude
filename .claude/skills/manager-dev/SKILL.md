@@ -87,7 +87,7 @@ Verdict: APPROVED | CHANGES NEEDED
 
 ### 3d. Commit, push and create the PR
 
-1. Show what will happen and wait for the user's "yes":
+1. Move the card to NEEDS DECISION with `trello-livex` Decision mode (`decision LV#<n>`), then show what will happen and wait for the user's "yes" (this is the acceptance; if they ask for changes instead, move the card back to IN PROGRESS and apply them):
 
 ```
 Create PR → <main>

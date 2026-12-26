@@ -8,6 +8,8 @@ import PaymentMethodRadio, { paymentMethodLabel } from '../../components/shared/
 import CourseDiscountBadge from '../../components/shared/CourseDiscountBadge';
 import { AttendanceCheckbox, AttendanceStatus, isAttended } from '../../components/shared/AttendanceMark';
 import { useLanguage } from '../../i18n/LanguageContext';
+import WhatsAppConsentTick from '../../components/shared/WhatsAppConsentTick';
+import { getWhatsAppStatus, sendConsentRequests, sendExamResults } from '../../api/whatsapp.api';
 
 // Price the student owes: course students get their discount (FREE = 0), see due_amount from the API
 const dueOf = (reg, examCost) => (reg.due_amount != null ? Number(reg.due_amount) : examCost);
@@ -42,6 +44,10 @@ export default function ExamStudentsPage() {
   const [removing, setRemoving] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
   const [attendanceSavingId, setAttendanceSavingId] = useState(null);
+  const isAdmin = user?.role === 'admin';
+  const [waStatus, setWaStatus] = useState(null);
+  const [waSending, setWaSending] = useState(null); // registration id, or 'bulk'
+  const [waModalOpen, setWaModalOpen] = useState(false);
 
   const backPath = user?.role === 'reception' ? '/reception/exams' : '/admin/exams';
 
@@ -56,6 +62,36 @@ export default function ExamStudentsPage() {
   };
 
   useEffect(() => { load(); }, [id]);
+  useEffect(() => {
+    if (isAdmin) getWhatsAppStatus().then(res => setWaStatus(res.data.data)).catch(() => {});
+  }, [isAdmin]);
+
+  // LV#114: WhatsApp consent request (admin only). A single student can be asked again
+  // ("Resend") and gets the message right away; the bulk button adds the attended students
+  // whose number was never asked to the queue (LV#116).
+  const handleSendConsent = async (regs, resend) => {
+    setWaSending(resend ? regs[0].id : 'bulk');
+    try {
+      const res = await sendConsentRequests(regs.map(r => r.id), resend);
+      const { results, counts } = res.data.data;
+      const regRes = await listRegistrations(id);
+      setRegistrations(regRes.data.data);
+      if (resend) {
+        const r = results[0];
+        if (r && !['accepted', 'sent', 'delivered', 'read'].includes(r.status)) window.alert(`${t(WA_STATUS_LABELS[r.status] || r.status)}${r.error ? `: ${t(r.error)}` : ''}`);
+      } else {
+        showQueued(counts);
+      }
+    } catch (err) {
+      window.alert(tError(err, 'Failed to send the WhatsApp message'));
+    } finally {
+      setWaSending(null);
+    }
+  };
+
+  const showQueued = (counts) => window.alert(t('Added to the queue: {queued} · Not sent: {not_sent} · Skipped: {skipped} · Failed: {failed}', {
+    queued: counts.queued || 0, not_sent: counts.not_sent || 0, skipped: counts.skipped || 0, failed: counts.failed || 0,
+  }));
 
   const openModal = (reg) => {
     setPaymentModal(reg);
@@ -171,6 +207,17 @@ export default function ExamStudentsPage() {
     return true;
   });
   const setFilter = (key) => (e) => setFilters(f => ({ ...f, [key]: e.target.value }));
+  // Shown students who attended and whose number was never asked (one per number)
+  const notAsked = isAdmin
+    ? filtered
+      .filter(r => r.whatsapp_phone && !r.whatsapp_consent && !r.whatsapp_queued && isAttended(r))
+      .filter((r, i, list) => list.findIndex(x => x.whatsapp_phone === r.whatsapp_phone) === i)
+    : [];
+  // Exam results messages by status (LV#95)
+  const resultsCounts = registrations.reduce((acc, r) => {
+    if (r.results_status) acc[r.results_status] = (acc[r.results_status] || 0) + 1;
+    return acc;
+  }, {});
 
   return (
     <div>
@@ -273,12 +320,45 @@ export default function ExamStudentsPage() {
         )}
       </div>
 
+      {/* WhatsApp consent (admin, LV#114) and exam results (LV#95) */}
+      {isAdmin && (
+        <div className="toolbar" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem' }}>
+          <button
+            onClick={() => window.confirm(t('Add the WhatsApp consent message for {n} numbers to the queue? The messages are sent one by one.', { n: notAsked.length })) && handleSendConsent(notAsked, false)}
+            disabled={!notAsked.length || waSending !== null}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', background: notAsked.length ? '#16a34a' : '#e2e8f0', color: notAsked.length ? '#fff' : '#64748b', border: 'none', borderRadius: 6, cursor: !notAsked.length || waSending !== null ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
+            <ChatIcon />
+            {waSending === 'bulk' ? t('Sending...') : t('Send consent message to attended students not asked yet ({n})', { n: notAsked.length })}
+          </button>
+          {showAttendance && (
+            <button onClick={() => setWaModalOpen(true)} disabled={!filtered.length || waSending !== null}
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', background: filtered.length ? '#2563eb' : '#e2e8f0', color: filtered.length ? '#fff' : '#64748b', border: 'none', borderRadius: 6, cursor: !filtered.length || waSending !== null ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
+              <ChatIcon />
+              {t('Send results via WhatsApp')}
+            </button>
+          )}
+          {Object.keys(resultsCounts).length > 0 && (
+            <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.25rem 0.75rem', fontSize: '0.85rem', color: '#475569' }}>
+              <strong>{t('Results messages:')}</strong>
+              {Object.entries(RESULT_STATUSES).filter(([k]) => resultsCounts[k]).map(([k, s]) => (
+                <span key={k} style={{ color: s.color, fontWeight: 600 }}>{t(s.label)}: {resultsCounts[k]}</span>
+              ))}
+            </span>
+          )}
+          {waStatus && !waStatus.enabled && (
+            <span className="wrap-text" style={{ fontSize: '0.8rem', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: '0.3rem 0.6rem' }}>
+              {t('WhatsApp sending is off on this server: messages are only logged.')}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Students table */}
       <div className="table-scroll" style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', ...(showAttendance ? ['Attended'] : []), ''].map(h => (
+              {['#', 'Full Name', 'Student Number', 'Email', 'Mobile', 'Class', 'Sector', 'Language', ...(showExtraDetail ? ['Extra Detail'] : []), 'Registered At', 'Paid', ...(showAttendance ? ['Attended'] : []), ...(isAdmin ? ['WhatsApp'] : []), ''].map(h => (
                 <th key={h} style={th}>{t(h)}</th>
               ))}
             </tr>
@@ -286,7 +366,7 @@ export default function ExamStudentsPage() {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={11 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan={11 + (showExtraDetail ? 1 : 0) + (showAttendance ? 1 : 0) + (isAdmin ? 1 : 0)} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
                   {registrations.length === 0 ? t('No students registered for this exam yet.') : t('No students match the search or filters.')}
                 </td>
               </tr>
@@ -300,6 +380,7 @@ export default function ExamStudentsPage() {
                 <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? '#fff' : '#fafafa' }}>
                   <td style={{ ...td, color: '#94a3b8' }}>{i + 1}</td>
                   <td style={td}>
+                    <WhatsAppConsentTick consent={r.whatsapp_consent} />
                     <button
                       onClick={() => setTicketReg(r)}
                       style={{ background: 'none', border: 'none', color: '#7e22ce', fontWeight: 600, cursor: 'pointer', padding: 0, fontSize: '0.875rem', textDecoration: 'underline' }}>
@@ -361,6 +442,10 @@ export default function ExamStudentsPage() {
                     ) : (
                       <AttendanceStatus attended={isAttended(r)} examStatus={exam.status} />
                     )}
+                  </td>}
+                  {isAdmin && <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                    <WhatsAppConsentCell reg={r} sending={waSending} onSend={() => handleSendConsent([r], true)} />
+                    <ResultsStatus reg={r} />
                   </td>}
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>
                     {paid > 0 ? (
@@ -470,6 +555,14 @@ export default function ExamStudentsPage() {
         </div>
       )}
 
+      {waModalOpen && (
+        <WhatsAppSendModal
+          regs={filtered}
+          onClose={() => setWaModalOpen(false)}
+          onSent={(counts) => { setWaModalOpen(false); showQueued(counts); load(); }}
+        />
+      )}
+
       {/* Ticket Modal */}
       {ticketReg && exam && (
         <StudentTicket
@@ -568,6 +661,198 @@ export default function ExamStudentsPage() {
   );
 }
 
+const WA_STATUS_LABELS = { accepted: 'Sent', sent: 'Sent', failed: 'Failed', not_sent: 'Not sent', skipped: 'Skipped' };
+
+// Status of the exam results message (LV#95)
+const RESULT_STATUSES = {
+  queued: { label: 'In queue', color: '#7c3aed' },
+  sending: { label: 'Sending', color: '#2563eb' },
+  accepted: { label: 'Accepted', color: '#2563eb' },
+  sent: { label: 'Sent', color: '#2563eb' },
+  delivered: { label: 'Delivered', color: '#16a34a' },
+  read: { label: 'Read', color: '#15803d' },
+  failed: { label: 'Failed', color: '#dc2626' },
+  not_sent: { label: 'Not sent', color: '#92400e' },
+  skipped: { label: 'Skipped', color: '#64748b' },
+};
+const WAITING = ['queued', 'sending'];
+const RECEIVED = ['accepted', 'sent', 'delivered', 'read'];
+
+// Why a student can't get this message (same rules as the server), or null
+const SKIP_REASON = {
+  exam_results: (r) => {
+    if (!isAttended(r)) return 'Did not attend';
+    if (r.is_course_student && r.is_free) return 'FREE student';
+    if (!r.whatsapp_phone) return 'Invalid number';
+    if (RECEIVED.includes(r.results_status)) return 'Already sent';
+    if (WAITING.includes(r.results_status)) return 'Already in the queue';
+    return r.whatsapp_consent === 'opted_in' ? null : 'No consent';
+  },
+  consent_request: (r) => {
+    if (!isAttended(r)) return 'Did not attend';
+    if (!r.whatsapp_phone) return 'Invalid number';
+    if (r.whatsapp_consent === 'opted_in') return 'Already agreed';
+    if (r.whatsapp_consent === 'opted_out') return 'Declined';
+    if (r.whatsapp_consent === 'pending') return 'Already asked';
+    return r.whatsapp_queued ? 'Already in the queue' : null;
+  },
+};
+const MAX_PER_REQUEST = 500; // same as the server
+
+// LV#95: tick who gets the message, choose which one, add them to the queue
+function WhatsAppSendModal({ regs, onClose, onSent }) {
+  const { t, tError } = useLanguage();
+  const [type, setType] = useState('exam_results');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const listFor = (messageType) => {
+    const numbers = new Set();
+    return regs.map(r => {
+      let reason = SKIP_REASON[messageType](r);
+      // A shared number is asked for consent once; results go out once per student
+      if (messageType === 'consent_request' && !reason) {
+        if (numbers.has(r.whatsapp_phone)) reason = 'Same number as another student';
+        numbers.add(r.whatsapp_phone);
+      }
+      return { reg: r, reason, failed: messageType === 'exam_results' && !reason && r.results_status === 'failed' };
+    });
+  };
+  const idsOf = (items) => new Set(items.map(x => x.reg.id));
+  // Failed messages are ticked only on request, some of them may have been delivered
+  const initial = (messageType) => idsOf(listFor(messageType).filter(x => !x.reason && !x.failed));
+  const [selected, setSelected] = useState(() => initial('exam_results'));
+
+  const items = listFor(type);
+  const allowed = items.filter(x => !x.reason);
+  const failed = items.filter(x => x.failed);
+  const chosen = allowed.filter(x => selected.has(x.reg.id));
+
+  const toggle = (id) => setSelected(prev => {
+    const next = new Set(prev);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+
+  const handleSend = async () => {
+    setSaving(true);
+    setError('');
+    const send = type === 'exam_results' ? sendExamResults : sendConsentRequests;
+    const ids = chosen.map(x => x.reg.id);
+    const total = {};
+    try {
+      for (let i = 0; i < ids.length; i += MAX_PER_REQUEST) {
+        const res = await send(ids.slice(i, i + MAX_PER_REQUEST));
+        Object.entries(res.data.data.counts).forEach(([k, n]) => { total[k] = (total[k] || 0) + n; });
+      }
+      onSent(total);
+    } catch (err) {
+      setError(tError(err, 'Failed to send the WhatsApp message'));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}
+      onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}>
+      <div className="modal-card" style={{ '--modal-w': '560px', background: '#fff', borderRadius: 12, padding: '1.75rem', width: 'min(560px, calc(100vw - 24px))', maxHeight: '90vh', overflowY: 'auto', boxSizing: 'border-box', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
+        <h3 style={{ margin: '0 0 0.25rem' }}>{t('Send WhatsApp message')}</h3>
+        <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.875rem' }}>
+          {t('The list shows the students that match the search and filters on the page.')}
+        </p>
+        <label style={{ display: 'block', fontWeight: 500, fontSize: '0.875rem', marginBottom: '1rem', color: '#374151' }}>
+          {t('Message type')}
+          <select value={type} disabled={saving} onChange={e => { setType(e.target.value); setSelected(initial(e.target.value)); }}
+            style={{ ...filterSelect, display: 'block', width: '100%', marginTop: '0.3rem' }}>
+            <option value="exam_results">{t('Exam results')}</option>
+            <option value="consent_request">{t('Consent request')}</option>
+          </select>
+        </label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <button onClick={() => setSelected(idsOf(allowed))} disabled={saving || !allowed.length} style={smallBtn}>{t('Select all')}</button>
+          {failed.length > 0 && (
+            <button onClick={() => setSelected(idsOf(failed))} disabled={saving} style={{ ...smallBtn, color: '#dc2626' }}>{t('Only failed ({n})', { n: failed.length })}</button>
+          )}
+          <button onClick={() => setSelected(new Set())} disabled={saving || !chosen.length} style={smallBtn}>{t('Clear selection')}</button>
+        </div>
+        <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, maxHeight: '40vh', overflowY: 'auto' }}>
+          {items.map(({ reg, reason, failed: isFailed }) => (
+            <label key={reg.id} className="wa-send-row" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.45rem 0.75rem', borderBottom: '1px solid #f1f5f9', cursor: reason ? 'default' : 'pointer', opacity: reason ? 0.65 : 1, fontSize: '0.875rem' }}>
+              <input type="checkbox" checked={!reason && selected.has(reg.id)} disabled={!!reason || saving} onChange={() => toggle(reg.id)} style={{ flexShrink: 0 }} />
+              <span style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
+                <span style={{ fontWeight: 600 }}>{reg.full_name}</span>
+                <span style={{ display: 'block', color: '#64748b', fontSize: '0.8rem' }}>{reg.student_number} · {reg.mobile_number || '—'}</span>
+                {isFailed && <span style={{ display: 'block', color: '#dc2626', fontSize: '0.8rem' }}>{t('Failed')}{reg.results_error ? `: ${t(reg.results_error)}` : ''}</span>}
+              </span>
+              {reason && <span style={{ color: '#64748b', fontSize: '0.8rem', textAlign: 'right', maxWidth: '45%' }}>{t(reason)}</span>}
+            </label>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 1rem', margin: '0.75rem 0 1rem', fontSize: '0.875rem', color: '#475569' }}>
+          <strong style={{ color: '#15803d' }}>{t('Will receive: {n}', { n: chosen.length })}</strong>
+          <span>{t('Not selected: {n}', { n: allowed.length - chosen.length })}</span>
+          <span>{t('Skipped: {n}', { n: items.length - allowed.length })}</span>
+        </div>
+        {error && <div style={{ marginBottom: '1rem', color: '#dc2626', fontSize: '0.875rem' }}>{error}</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'flex-end' }}>
+          <button onClick={onClose} disabled={saving}
+            style={{ padding: '0.5rem 1.25rem', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer' }}>
+            {t('Cancel')}
+          </button>
+          <button onClick={handleSend} disabled={saving || !chosen.length}
+            style={{ padding: '0.5rem 1.5rem', background: chosen.length ? '#16a34a' : '#e2e8f0', color: chosen.length ? '#fff' : '#64748b', border: 'none', borderRadius: 6, cursor: saving || !chosen.length ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, fontWeight: 600 }}>
+            {saving ? t('Saving...') : t('Add to queue ({n})', { n: chosen.length })}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Under the consent in the WhatsApp column: state of the results message, with the reason if it failed
+function ResultsStatus({ reg }) {
+  const { t } = useLanguage();
+  const s = RESULT_STATUSES[reg.results_status];
+  if (!s) return null;
+  return (
+    <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: s.color, whiteSpace: 'normal', overflowWrap: 'anywhere', maxWidth: 240 }}
+      title={reg.results_status_at ? new Date(reg.results_status_at).toLocaleString() : undefined}>
+      {t('Results')}: <strong>{t(s.label)}</strong>{reg.results_error ? ` — ${t(reg.results_error)}` : ''}
+    </div>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z" />
+    </svg>
+  );
+}
+
+// WhatsApp column: consent state of the student's number, and the consent request button
+function WhatsAppConsentCell({ reg, sending, onSend }) {
+  const { t } = useLanguage();
+  if (!reg.whatsapp_phone) return <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{t('No valid number')}</span>;
+  if (reg.whatsapp_consent === 'opted_in') return <span style={{ color: '#16a34a', fontWeight: 600, fontSize: '0.8rem' }}>{t('Agreed')}</span>;
+  if (reg.whatsapp_consent === 'opted_out') return <span style={{ color: '#dc2626', fontWeight: 600, fontSize: '0.8rem' }}>{t('Declined')}</span>;
+  const busy = sending === reg.id;
+  const pending = reg.whatsapp_consent === 'pending';
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+      {pending && <span style={{ color: '#64748b', fontSize: '0.8rem' }}>{t('Asked')}</span>}
+      {!pending && reg.whatsapp_queued && <span style={{ color: '#7c3aed', fontSize: '0.8rem' }}>{t('In queue')}</span>}
+      <button onClick={onSend} disabled={sending !== null}
+        title={t('Send consent message')}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#fff', color: '#15803d', border: '1px solid #86efac', borderRadius: 6, padding: '0.25rem 0.6rem', cursor: sending !== null ? 'not-allowed' : 'pointer', opacity: sending !== null && !busy ? 0.6 : 1, fontSize: '0.8rem', fontWeight: 600 }}>
+        <ChatIcon />
+        {busy ? t('Sending...') : pending ? t('Resend') : t('Send consent message')}
+      </button>
+    </span>
+  );
+}
+
+const smallBtn = { padding: '0.3rem 0.75rem', background: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0', borderRadius: 6, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 };
 const filterSelect = { padding: '0.45rem 0.6rem', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.875rem', background: '#fff' };
 const th = { padding: '0.65rem 1rem', textAlign: 'left', fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.03em', whiteSpace: 'nowrap' };
 const td = { padding: '0.65rem 1rem', fontSize: '0.875rem', color: '#1e293b' };

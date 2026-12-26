@@ -21,6 +21,7 @@ const telesalesRoutes = require('../routes/telesales.routes');
 const publicRoutes = require('../routes/public.routes');
 const examApplicationRoutes = require('../routes/examApplications.routes');
 const partnerApplicationRoutes = require('../routes/partnerApplications.routes');
+const whatsappRoutes = require('../routes/whatsapp.routes');
 
 const app = express();
 
@@ -28,6 +29,8 @@ const app = express();
 if (process.env.TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
+// WhatsApp webhook (LV#114) reads the raw body to check Meta's signature, so it goes before express.json()
+app.use('/api/whatsapp/webhook', whatsappRoutes.webhook);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -50,6 +53,7 @@ app.use('/api/telesales', telesalesRoutes);
 app.use('/api/public', publicRoutes); // landing page, no login (LV#81)
 app.use('/api/exam-applications', examApplicationRoutes);
 app.use('/api/partner-applications', partnerApplicationRoutes); // "Become Partner" applications (LV#35)
+app.use('/api/whatsapp', whatsappRoutes.admin); // WhatsApp consent and message log, admin only (LV#114)
 
 app.use(errorHandler);
 
